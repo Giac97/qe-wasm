@@ -1,6 +1,6 @@
 # Plane-Wave Lab: plan for v0.2
 
-## Status & resume here (updated 2026-10-30)
+## Status & resume here (updated 2026-10-31)
 
 ### Done
 - [x] **M0 (before this plan):** `pw.x` → WebAssembly. Patches, ABI shims, 229-input native comparison: 211 agree, 0 differ.
@@ -14,16 +14,25 @@
 - [x] **M6** New lessons: I8 magnetism, I10 molecular dynamics, I11 vibrations, I12 2D materials.
 - [x] **Layout revamp:** lessons grouped (Foundations · Solids · Molecules & motion · Free play) with per-group progress, compact
       rows, ←/→ in the header, a drop-down course menu on phones.
+- [x] **Step editor (requested 2026-10-31):** every pw.x input of a multi-step task is editable, one tab per step. Lessons 5 and 10
+      show scf / nscf / bands; edited later steps are kept per slot until Reset. The guided sandbox previews all steps (bands, EOS);
+      Expert mode edits, adds, renames and removes steps (`! ==== step N: label ====` markers), and an expert workflow
+      ending in a `bands` step is shown as a band structure + DOS.
+- [x] **M7** I9 LDA vs PBE lesson (Solids, after EOS) for Si, C, Al: two equations of state, one per functional, with
+      pslibrary 1.0.0 twins (PBE = the SSSP file, LDA generated from the same recipe by `tools/gen-pslibrary.py`).
+- [x] **M8** I6 + I7: `projwfc.x` and `pp.x` as lazily loaded wasm modules (4.6 MB each). Bands lesson: PDOS per species × l in
+      the DOS panel and fat bands; lesson 1: valence density as an isosurface and a bond-plane map. Expert workflows can add
+      `[projwfc]` / `[pp]` steps. Both programs match native output exactly at printed precision (`tools/compare-post.py`).
+- [x] **M11** (requested 2026-10-31) "Build a pseudopotential" lesson (new group *Under the hood*): `ld1.x` in wasm; Si, C, Al;
+      r_c per channel and local channel → generate → test (4 configurations) → crystal cutoff scan with the new file;
+      orbitals AE vs PS, log-derivatives with a ghost check, "use it in the sandbox".
+- [x] **Fix (2026-10-31):** the guided sandbox's bcc and honeycomb prototypes crashed the builder (registry entries without
+      an experimental `ref.a`, since M6); the sandbox e2e now clicks every prototype.
 
 Verification at this point: 41 lesson × system slots in headless Chrome within their windows, plus the pins, Finder, sandbox,
-edge-case (dark mode, phone, Stop, errors) and 20 unit tests.
+step-editor, post-processing, edge-case (dark mode, phone, Stop, errors) e2e scripts and 33 unit tests (47 lesson slots).
 
 ### Next
-- [ ] **M7 · I9 LDA vs PBE lesson.** Needs PBE pseudopotentials from the SSSP mirror (`make pseudos`). Some SSSP cutoffs are heavy for
-      the browser (Cu 90/720 Ry, Ga 70/560 Ry, Fe 90/1080 Ry), so pick materials by cost (Si, C, Al, MgO look cheap) and measure
-      with `tools/builder-smoke.mjs` first. Reuse the EOS machinery (lesson 4) and pins to overlay LDA and PBE curves.
-- [ ] **M8 · I6 PDOS / fat bands (`projwfc.x`) and I7 charge density (`pp.x`).** Generalise `tools/build-qe.sh` to link more programs
-      (separate, lazy-loaded wasm per program, ~8 MB each: decision D6). Validate each against native output, like `dos.x` in M2.
 - [ ] **M9 · I14 faster engine.** SIMD128, `-O3`, optimised BLAS. Keep only changes that give > 10% and keep `make compare` clean.
 - [ ] **M10 · Tests and docs.** Already mostly continuous; final pass, README screenshots.
 - [ ] **Not started:** I13 combined binary, I15/I16 offline + result cache, I1/I3/I4 (not selected).
@@ -34,7 +43,10 @@ edge-case (dark mode, phone, Stop, errors) and 20 unit tests.
 - **Reference values without a verified source:** Fe/Ni moments, Si/diamond Raman lines, GaAs/MgO bulk moduli, molecular bond lengths.
   Summary-derived (`fromSummary`) values to re-check: Si B, Al B, Cu a (Wikipedia gives both 3.615 and 3.597 Å), Cu B, CO stretch,
   graphene v_F, h-BN gap.
-- **Nothing is committed yet:** the QE-wasm git repo is initialised, but has no commits.
+- **Git:** the first commit is on `master`; work continues on `dev`.
+- **More LDA twins?** `tools/gen-pslibrary.py` can generate an LDA file for every SSSP element that comes from pslibrary
+  (families `100*`, `031*`), which would also replace the unlicensed QE-library files. MgO for lesson M7 needs Mg/O from the
+  0.3.x recipes (`paw_ps_collection*.job`) and ~50 Ry: not done.
 
 ### How to resume
 1. Read `AGENTS.md` (commands, layout, traps), then this section.
@@ -45,6 +57,40 @@ edge-case (dark mode, phone, Stop, errors) and 20 unit tests.
    lesson, then add windows to `e2e/expect.mjs`. Cite reference values from pages actually read; never from memory.
 
 ## Milestone log
+
+**M11 done.** ld1.x playground.
+- **Port:** one more QE interface bug: `dmxc` (optional 5th argument) called without an explicit interface in
+  `atomic/src/c6_tfvw.f90`; fixed with `USE xc_lib, ONLY: dmxc`. wasm ld1.x vs native: UPF to 5e-12, orbitals to 1e-11
+  (up to sign), log-derivatives to 9e-8, test energies identical.
+- **Physics checked natively first:** 1 mRy/atom in the crystal at Si r_c 1.5/1.6 → 50 Ry, 2.0/2.2 → 30, 2.6/2.8 → 20 Ry;
+  C 1.7/1.8 → 50 Ry, 1.3/1.4 → 80 Ry; the worst transferability error grows with r_c (Si 2.4 → 9.2 mRy, C 7.6 → 42 mRy for
+  r_c 1.5 → 3.2 and 1.0 → 2.2 bohr). The lesson reproduces the native numbers (Si 30 Ry, 2.73 mRy; C 80 Ry, 9.72 mRy).
+- **Cost:** 2–6 s for generation, test and 7–8 pw.x runs.
+- **Worker:** files under `/work` are now carried between steps (not only `tmp/`), generated UPFs go to `/pseudo`; `outputs`
+  holds only files a step created or changed.
+- **Not done:** ultrasoft/PAW generation, nonlinear core correction, a semicore choice, scattering-state references.
+
+**M8 done.** Post-processing programs.
+- **Build:** `build-qe.sh` links a list of programs (pw, projwfc, pp; `dos`, `ld1` also mapped). pp.x had two QE argument-count
+  bugs that wasm-ld turns into traps: `plot_3d_bspline` called with an extra `rhotot` (chdens_module.f90), and `errore` without
+  its error code (adduscore.f90). Both fixed in the patch.
+- **Validation:** wasm vs native on Si: all 5 PDOS files, the stdout projections and the cube file agree in every printed digit.
+  The JS PDOS (from the `filproj` file, broadened like the total DOS) matches native `pdos_atm` files to < 1 % of the peak (unit test).
+- **Cost:** projwfc.x 0.3–0.7 s, pp.x < 1 s per run; first use downloads 4.6 MB.
+- **App:** steps carry `program`; runs return `outputs`. Bands lesson = scf → nscf → projwfc → bands → projwfc (fat bands with
+  `lsym=.false.`). Lesson 1 = scf → pp.x (cube): isosurface in the structure view (marching tetrahedra, wrapped onto the drawn
+  atoms) + (1-10)/(001) plane map. Expert sandbox: `[projwfc]`/`[pp]` steps, results shown like in the lessons.
+- **Not done:** PDOS/fat bands in the *guided* sandbox bands task; |ψ|² of single bands (`plot_num = 7`); hover-sync between fat
+  bands and the BZ view.
+
+**M7 done.** LDA vs PBE lesson + multi-step input editor.
+- **Fair comparison:** both functionals use pslibrary 1.0.0 files made from the same recipe. The generator was validated by also
+  regenerating the PBE files: native energies agree with the SSSP originals within 0.015 mRy (Si, Al, C).
+- **Results (wasm, 5 volumes ±3.5 %, Si 25 / C 40 / Al 25 Ry):** a₀ LDA / PBE / exp.: Si 5.403 / 5.470 / 5.431 Å, C 3.536 / 3.573 / 3.567 Å,
+  Al 3.987 / 4.042 / 4.046 Å; B₀ LDA > PBE in all three. Identical to native 7-volume fits to 0.001 Å.
+  Reduced cutoffs checked natively against the SSSP ones (Δa₀ < 0.001 Å, ΔB₀ < 1 %).
+- **Cost:** 10 SCF runs without stress; Si 45 s, Al 41 s, C 22 s in Chrome, above the usual 30 s (window 60 s).
+- **Step editor:** see Status. `pathFromKpoints` labels hand-made band paths (Γ, fractional coordinates, A|B at jumps).
 
 **M6 done.** Four new lessons, all verified in headless Chrome against expectation windows.
 - **Magnetism (Fe, Ni, O₂):** Fe 2.29 μB, −495 meV/atom vs non-magnetic, E(M) scan in 30 s; Ni 0.73 μB, −78 meV/atom;
@@ -451,8 +497,9 @@ become `ibrav=0` with `CELL_PARAMETERS`. Species are mapped to pseudopotentials 
 | ✅ M4 | **P1** Pseudo Finder (mirror script, index, UI, licences) | 1–1.5 d (+ licence checks) |
 | ✅ M5 | **C** guided/expert sandbox + **I17** structure import | 3 d |
 | ✅ M6 | New lessons **I8** magnetism, **I10** MD, **I11** vibrations, **I12** graphene | 3–4 d |
-| ⬜ M7 | **I9** LDA vs PBE (needs the PBE set from M4) | 1 d |
-| ⬜ M8 | Program ports: **I6** projwfc.x (PDOS/fat bands), **I7** pp.x (density 3D) | 3 d |
+| ✅ M7 | **I9** LDA vs PBE (needs the PBE set from M4) | 1 d |
+| ✅ M8 | Program ports: **I6** projwfc.x (PDOS/fat bands), **I7** pp.x (density 3D) | 3 d |
+| ✅ M11 | ld1.x playground lesson: build a pseudopotential, check it, use it in pw.x | 3 d |
 | ⬜ M9 | **I14** faster engine experiments | 1–2 d |
 | ⬜ M10 | Tests (assertion windows for every lesson × system, builder smoke, unit tests), docs | 1 d |
 

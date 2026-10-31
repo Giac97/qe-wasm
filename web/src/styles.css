@@ -18,6 +18,7 @@
   --violet: #a78bfa;
   --green: #7ed68c;
   --pink: #f472b6;
+  --gold: #e3b341;
   --red: #ff6b6b;
   --grid: rgba(255, 255, 255, 0.06);
   --grid-strong: rgba(255, 255, 255, 0.18);
@@ -45,6 +46,7 @@
     --violet: #7c5ce0;
     --green: #2f9e52;
     --pink: #d0457f;
+    --gold: #a77a00;
     --grid: rgba(0, 0, 0, 0.06);
     --grid-strong: rgba(0, 0, 0, 0.2);
     --gap: rgba(23, 137, 181, 0.08);
@@ -204,6 +206,15 @@ input[type=range] { flex: 1; accent-color: var(--accent); }
 .structure { position: relative; height: 230px; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, var(--panel-2), var(--panel)); }
 .structure canvas { width: 100% !important; height: 100% !important; display: block; cursor: grab; }
 .structure-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 12px; }
+.slice { display: flex; gap: 12px; align-items: stretch; padding: 4px 0; max-width: 100%; overflow-x: auto; }
+.slice canvas { border-radius: 8px; flex: none; max-width: 100%; height: auto !important; }
+.slice-bar { display: grid; grid-template-columns: 14px auto; grid-template-rows: 1fr auto; gap: 2px 6px; font-size: 11px; color: var(--muted); }
+.slice-ramp { border-radius: 4px; }
+.slice-ticks { display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); }
+.slice-unit { grid-column: 1 / 3; }
+.iso-control { position: absolute; left: 10px; bottom: 8px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+  background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 8px; }
+.iso-control input { width: 110px; }
 .structure-hover { position: absolute; left: 8px; bottom: 8px; font: 11px var(--mono); background: var(--bg); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; }
 .traj { display: flex; align-items: center; gap: 10px; margin-top: 8px; font: 11.5px var(--mono); color: var(--muted); }
 
@@ -314,6 +325,10 @@ table.compare tr:last-child td { border-bottom: 0; }
 .dos-line { fill: none; stroke: var(--accent); stroke-width: 1.8; }
 .dos-idos { fill: none; stroke: var(--faint); stroke-width: 1; stroke-dasharray: 2 3; }
 .dos-idos-label { fill: var(--faint); font: 10px var(--mono); text-anchor: end; }
+.dos-part { fill: none; stroke-width: 1.4; }
+.dos-part-label { font: 600 10px var(--sans); text-anchor: end; }
+.character-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.character-bar .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
 .dos-pin { fill: none; stroke-width: 1.6; stroke-dasharray: 5 4; }
 .dos-zero { stroke: var(--violet); stroke-dasharray: 6 4; }
 .sigma { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
@@ -419,3 +434,16 @@ table.compare tr:last-child td { border-bottom: 0; }
 table.modes tr.rigid td { color: var(--faint); }
 table.modes tbody tr:hover td { background: var(--hover); }
 .tile-wide { grid-column: span 2; }
+
+/* ------------------------------------------------------- step editor */
+.step-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.step-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.step-tab { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); }
+.step-tab b { color: var(--faint); margin-right: 2px; }
+.step-tab.on { border-color: var(--accent); background: var(--selection); color: var(--text); }
+.step-tab.edited { border-style: dashed; }
+.step-prog { font-family: var(--mono); font-size: 0.85em; opacity: 0.7; }
+.step-program { font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+.step-actions { margin-left: auto; display: inline-flex; gap: 4px; }
+.step-actions .small { margin-left: 0; }
+.step-note { font-size: 11.5px; color: var(--faint); padding: 6px 16px; border-bottom: 1px solid var(--line); }

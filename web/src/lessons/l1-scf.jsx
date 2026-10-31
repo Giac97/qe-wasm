@@ -1,5 +1,7 @@
 import { LevelDiagram, fmt } from './common.jsx';
-import { pwInput, cutoffs, nocc } from '../systems/index.js';
+import { pwInput, cutoffs, nocc, aBohr } from '../systems/index.js';
+import { readCube } from '../qe/cube.js';
+import { DensitySlice } from '../components/DensitySlice.jsx';
 
 /** Cutoff slider range around the pseudopotentials' recommended values. */
 export function ecutControl(sys, label = 'Plane-wave cutoff') {
@@ -8,6 +10,23 @@ export function ecutControl(sys, label = 'Plane-wave cutoff') {
   const lo = Math.max(step * 2, Math.round((c.wfc * 0.5) / step) * step);
   const hi = Math.round((c.wfc * 1.7) / step) * step;
   return { id: 'ecut', label, min: lo, max: hi, step, value: c.wfc, unit: c.ultrasoft ? 'Ry (ρ: 8×)' : 'Ry' };
+}
+
+// pp.x: total valence density (plot_num = 0) on the FFT grid, written as a cube file (prefix/outdir: QE defaults, as for pw.x)
+const PP_DENSITY = `&inputpp
+  plot_num = 0
+/
+&plot
+  iflag = 3, output_format = 6, fileout = 'rho.cube'
+/
+`;
+
+/** A plane that shows the bonding: (1-10) holds the bond chains of diamond and fcc; (001) holds both ions of rock salt. */
+function slicePlane(sys) {
+  const a = aBohr(sys);
+  return sys.structure === 'rocksalt'
+    ? { plane: { origin: [0, 0, 0], u: [a, 0, 0], v: [0, a, 0] }, title: '(001) plane through both ions · one cubic face' }
+    : { plane: { origin: [0, 0, -0.375 * a], u: [a, a, 0], v: [0, 0, a] }, title: '(1-10) plane, which contains the nearest-neighbour bonds' };
 }
 
 export default {
@@ -42,18 +61,28 @@ export default {
         (<code>ecutwfc</code>), and the Brillouin zone is sampled on a <b>k-point grid</b>. The core electrons are
         replaced by a <b>pseudopotential</b>. Try all four systems: covalent, metallic and ionic bonding behave differently.
       </p>
+      <p>
+        After the SCF, a second program, <code>pp.x</code>, writes the converged density ρ(r) to a file. It is drawn as a
+        surface of constant density around the atoms (drag the ρ slider) and as a colour map on a plane through the bonds.
+        Look for charge piled up <i>between</i> the atoms (covalent), spread almost evenly (metallic), or gathered on one
+        kind of atom (ionic).
+      </p>
     </>
   ),
   questions: [
     'Compare the number of electrons pw.x reports with the atomic numbers of the atoms in the cell. Where are the missing electrons?',
     'Try mixing β = 0.1 and β = 1.0. How does the number of SCF iterations change? Which system is the most sensitive?',
     'MgO needs many more iterations than Si. What is different about the charge density of an ionic crystal?',
+    'In the density map of Si, where is the maximum? Compare diamond: how do bond charge and bond length change?',
+    'Which atom in MgO carries the valence electrons? Is that what the formal charges Mg²⁺ O²⁻ suggest?',
     'For Al, pw.x reports a Fermi energy instead of HOMO and LUMO, and needs "smearing". Why does a metal need special treatment?',
     'With extra Kohn–Sham states, read HOMO and LUMO for Si. Is their difference the band gap? (Hint: which k-points were computed?)',
   ],
+  steps: (values, sys, input) => [{ label: 'scf', input }, { label: 'density', program: 'pp', input: PP_DENSITY }],
   async execute(ctx) {
-    const [run] = await ctx.run([{ label: 'scf', input: ctx.input }]);
-    ctx.set({ run });
+    const [run, pp] = await ctx.run([{ label: 'scf', input: ctx.input }, { label: 'density', program: 'pp', input: ctx.stepInput('density', PP_DENSITY) }]);
+    const cube = pp.outputs?.['rho.cube'];
+    ctx.set({ run, density: cube ? readCube(cube) : null });
   },
   compare: [
     { label: 'Electrons', get: (d) => d.run?.nelec },
@@ -62,10 +91,14 @@ export default {
     { label: 'HOMO–LUMO / E_F', get: (d) => (d.run?.fermi != null ? `E_F ${fmt(d.run.fermi, 2)} eV` : d.run?.lumo != null ? `${fmt(d.run.lumo - d.run.homo, 2)} eV` : null) },
     { label: 'Wall time', get: (d) => d.run?.wall },
   ],
-  View: ({ data }) => (
-    <div class="card">
-      <div class="card-head"><h3>Kohn–Sham levels at the computed k-points</h3><span class="hint">solid = occupied · dashed = empty</span></div>
-      <LevelDiagram run={data.run} />
-    </div>
+  View: ({ data, system }) => (
+    <>
+      {data.density && <DensitySlice cube={data.density} cell={data.density.cell} {...slicePlane(system)}
+        atoms={system.atoms.map(([s, x, y, z]) => ({ s, pos: [x, y, z].map((c) => c * aBohr(system)) }))} />}
+      <div class="card">
+        <div class="card-head"><h3>Kohn–Sham levels at the computed k-points</h3><span class="hint">solid = occupied · dashed = empty</span></div>
+        <LevelDiagram run={data.run} />
+      </div>
+    </>
   ),
 };

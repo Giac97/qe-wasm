@@ -15,24 +15,27 @@ GitHub/GitLab Pages, a university web space, or `python3 -m http.server`. It nee
 
 Status, roadmap and how to resume work: `docs/PLAN.md` (top section).
 
-Ten guided lessons in three groups, plus a sandbox. Most lessons offer several materials (with a table comparing every system run), and results can be pinned and overlaid. Each lesson has theory, sliders that regenerate a real `pw.x` input
+Twelve guided lessons in four groups, plus a sandbox. Most lessons offer several materials (with a table comparing every system run), and results can be pinned and overlaid. Each lesson has theory, sliders that regenerate a real `pw.x` input
 (editable), live SCF convergence, a 3D structure viewer and lesson-specific analysis:
 
 | # | Lesson | Systems | What students see |
 |---|--------|---------|-------------------|
 | | **Foundations** | | |
-| 1 | Your first SCF | Si, C, Al, MgO | the self-consistency cycle, mixing, Kohn–Sham levels; covalent vs metallic vs ionic |
+| 1 | Your first SCF | Si, C, Al, MgO | the self-consistency cycle, mixing, Kohn–Sham levels; covalent vs metallic vs ionic, seen in the valence density (`pp.x`: isosurface + bond-plane map) |
 | 2 | Basis-set convergence | Si, C, Al, Cu | E and P vs `ecutwfc`; hard first-row elements; ultrasoft `ecutrho`; stress converges more slowly than energy |
 | 3 | k-points: insulator vs. metal | {Si, C, MgO} × {Al, Cu} | convergence with k; smearing; Brillouin-zone view of the irreducible k-points |
 | | **Solids** | | |
 | 4 | Equation of state | Si, C, Ge, GaAs, Al, Cu, MgO | Birch–Murnaghan a₀, B₀, B′ vs experiment; LDA trends; stress vs −dE/dV (Pulay stress) |
-| 5 | Band structure + DOS | Si, Ge, GaAs, C, Al | indirect (X, L) vs direct (Γ) gaps, DOS with live broadening, the band-gap problem, free-electron Al |
-| 6 | 2D materials | graphene, h-BN | Dirac cone and Fermi velocity, gap opened by sublattice asymmetry, vacuum convergence |
-| 7 | Magnetism | Fe, Ni, O₂ | spin polarisation, Stoner E(M) curve, spin-resolved DOS, triplet oxygen |
+| 5 | LDA vs PBE | Si, C, Al | two equations of state with pslibrary twins that differ only in the functional: LDA overbinds, PBE underbinds |
+| 6 | Band structure + DOS | Si, Ge, GaAs, C, Al | indirect (X, L) vs direct (Γ) gaps, DOS with live broadening, projected DOS and orbital character (`projwfc.x`), the band-gap problem, free-electron Al |
+| 7 | 2D materials | graphene, h-BN | Dirac cone and Fermi velocity, gap opened by sublattice asymmetry, vacuum convergence |
+| 8 | Magnetism | Fe, Ni, O₂ | spin polarisation, Stoner E(M) curve, spin-resolved DOS, triplet oxygen |
 | | **Molecules & motion** | | |
-| 8 | Relaxing a molecule | H₂O, NH₃, CH₄ | forces and BFGS; VSEPR angle trend; symmetry traps (linear H₂O, planar NH₃ inversion barrier) |
-| 9 | Vibrations | H₂O, CO, Si, C | frozen-phonon force constants, normal modes (animated), Γ optical phonons |
-| 10 | Molecular dynamics | H₂O, CO | Verlet MD on the DFT surface, energy conservation vs time step, frequency from the trajectory |
+| 9 | Relaxing a molecule | H₂O, NH₃, CH₄ | forces and BFGS; VSEPR angle trend; symmetry traps (linear H₂O, planar NH₃ inversion barrier) |
+| 10 | Vibrations | H₂O, CO, Si, C | frozen-phonon force constants, normal modes (animated), Γ optical phonons |
+| 11 | Molecular dynamics | H₂O, CO | Verlet MD on the DFT surface, energy conservation vs time step, frequency from the trajectory |
+| | **Under the hood** | | |
+| 12 | Build a pseudopotential | Si, C, Al | `ld1.x`: all-electron atom, Troullier–Martins pseudisation with your r_c, log-derivatives (ghosts), transferability tests, then the crystal's cutoff convergence with the new file |
 | | **Free play** | | |
 | ∞ | Sandbox | anything | **Guided**: crystal prototypes, molecules or imported XYZ/POSCAR/CIF; scf, relax, vc-relax, bands+DOS, EOS; accuracy presets; a cost estimate that blocks jobs too heavy for a browser. **Expert**: any `pw.x` input. Pseudo Finder over the bundled LDA set, an on-demand SSSP PBE mirror (68 elements), or your own `.UPF` files |
 
@@ -100,8 +103,8 @@ Running the CLI build directly: `ESPRESSO_PSEUDO=pseudo node build/node/pw.x.js 
 
 ## Limits
 
-One core, at most 4 GB of memory, so small cells and modest cutoffs only. `pw.x` only (no `ph.x`, `pp.x`, `projwfc.x` yet;
-the same recipe should work for them). No libxc.
+One core, at most 4 GB of memory, so small cells and modest cutoffs only. Programs: `pw.x`, plus `projwfc.x`, `pp.x` (~4.6 MB each)
+and `ld1.x` (1.3 MB), separate wasm modules downloaded on first use. No `ph.x` yet; no libxc.
 
 Speed: across the test-suite comparison (147 inputs taking > 3 s natively), the Node build took a median 1.3× the wall time
 of the native `pw.x` (10th–90th percentile 0.9–1.9×). The two ran concurrently on a loaded machine, and the native build was a

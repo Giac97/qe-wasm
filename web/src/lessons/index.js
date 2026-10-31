@@ -9,6 +9,8 @@ import magnetism from './l8-magnetism.jsx';
 import md from './l9-md.jsx';
 import vibrations from './l10-vibrations.jsx';
 import twod from './l11-2d.jsx';
+import xc from './l12-xc.jsx';
+import pseudo from './l13-pseudo.jsx';
 import '../systems/extra.js';
 
 import { combinations } from '../systems/index.js';
@@ -16,11 +18,12 @@ import { combinations } from '../systems/index.js';
 // Course order; the sidebar shows the lessons in these groups (numbering follows this order).
 export const GROUPS = [
   { title: 'Foundations', ids: ['scf', 'cutoff', 'kpoints'] },
-  { title: 'Solids', ids: ['eos', 'bands', 'twod', 'magnetism'] },
+  { title: 'Solids', ids: ['eos', 'xc', 'bands', 'twod', 'magnetism'] },
   { title: 'Molecules & motion', ids: ['relax', 'vibrations', 'md'] },
+  { title: 'Under the hood', ids: ['pseudo'] },
   { title: 'Free play', ids: ['sandbox'] },
 ];
-export const lessons = GROUPS.flatMap((g) => g.ids).map((id) => [scf, cutoff, kpoints, eos, bands, relax, magnetism, md, vibrations, twod, sandbox].find((l) => l.id === id));
+export const lessons = GROUPS.flatMap((g) => g.ids).map((id) => [scf, cutoff, kpoints, eos, xc, bands, relax, magnetism, md, vibrations, twod, pseudo, sandbox].find((l) => l.id === id));
 export const groupOf = (id) => GROUPS.find((g) => g.ids.includes(id));
 
 // lessons with several pickers (e.g. one insulator + one metal) use composite system ids "Si+Al"

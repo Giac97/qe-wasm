@@ -8,6 +8,7 @@ import { BOHR_ANG } from './qe/parse.js';
 import { BZView } from './components/BZView.jsx';
 import { lessons, GROUPS, groupOf } from './lessons/index.js';
 import { Editor } from './components/Editor.jsx';
+import { StepEditor } from './components/StepEditor.jsx';
 import { StructureView } from './components/StructureView.jsx';
 import { Plot, axis, palette, logValues } from './components/Plot.jsx';
 import { Tiles, runTiles } from './lessons/common.jsx';
@@ -241,7 +242,7 @@ function Console({ lines, version, open, onToggle }) {
   return (
     <section class={'console' + (open ? ' open' : '')}>
       <header onClick={onToggle}>
-        <span class="chev">{open ? '▾' : '▸'}</span> pw.x output
+        <span class="chev">{open ? '▾' : '▸'}</span> Program output
         <span class="console-count">{lines.length ? `${lines.length} lines` : ''}</span>
         {lines.length > 0 && <button class="ghost small" onClick={(e) => { e.stopPropagation(); download(); }}>Download</button>}
       </header>
@@ -303,6 +304,7 @@ export function App() {
   const [inputs, setInputs] = useState({});
   const [data, setData] = useState({});
   const [pins, setPins] = useState({});   // lessonId -> [{key, label, color, systemId, data}]
+  const [overrides, setOverrides] = useState({});   // slot -> {step label: edited input} for lessons with several steps
   const [done, setDone] = useState({});
   const [tab, setTab] = useState('guide');
   const [running, setRunning] = useState(false);
@@ -357,6 +359,7 @@ export function App() {
     const nv = { ...v, [id]: val };
     setValues({ ...values, [slot]: nv });
     setInputs({ ...inputs, [slot]: lesson.template(nv, system) });
+    setOverrides((o) => ({ ...o, [slot]: {} }));
   };
 
   const run = useCallback(async () => {
@@ -375,6 +378,8 @@ export function App() {
       values: v,
       input,
       system,
+      // the input of a later step: the user's edit if there is one, else what the lesson generated
+      stepInput: (label, generated) => overrides[S]?.[label] ?? generated,
       set: (patch) => setData((d) => ({ ...d, [S]: { ...(d[S] || {}), ...patch } })),
       progress: (i, n, label) => setProgress({ i, n, label }),
       run: async (steps) => {
@@ -383,13 +388,16 @@ export function App() {
           onStep: (i, label) => {
             runs[i] = newRun();
             runs[i].bandsCalc = /calculation\s*=\s*['"]bands['"]/i.test(steps[i].input);
-            live.current.run = runs[i];
+            // post-processing steps (projwfc.x, pp.x) keep the last pw.x run as the one the tiles and charts describe
+            if ((steps[i].program || 'pw') === 'pw') live.current.run = runs[i];
+            else runs[i].stdout = [];   // other programs: keep the raw output for the lesson to read
             if (i === 0 || runs[i - 1]?.iterations.length) live.current.scfRun = runs[i - 1] || runs[i];
             live.current.lines.push(`━━━━━━━━━━━━━━━━━━━━  ${label}  ━━━━━━━━━━━━━━━━━━━━`);
             bump();
           },
           onLine: (line, i) => {
             live.current.lines.push(line);
+            runs[i]?.stdout?.push(line);
             if (runs[i] && feed(runs[i], line)) {
               if (runs[i].iterations.length) live.current.scfRun = runs[i];
               // k-points for the Brillouin-zone view: latest uniform-grid run whose list was printed
@@ -400,11 +408,12 @@ export function App() {
           },
         });
         bump();
-        results.forEach((r, i) => { if (runs[i]) runs[i].xml = r.xml; });
+        // post-processing steps ({program: 'projwfc' | 'pp'}) also return the files they wrote
+        results.forEach((r, i) => { if (runs[i]) Object.assign(runs[i], { xml: r.xml, outputs: r.outputs, program: steps[i].program || 'pw' }); });
         const bad = results.findIndex((r) => r.error || r.exitCode !== 0);
         if (bad >= 0) {
           const r = runs[bad];
-          const msg = r?.errors.length ? r.errors.join('\n') : results[bad].error || `pw.x exited with code ${results[bad].exitCode}`;
+          const msg = r?.errors.length ? r.errors.join('\n') : results[bad].error || `${steps[bad].program || 'pw'}.x exited with code ${results[bad].exitCode}`;
           throw new Error(msg);
         }
         return runs;
@@ -425,7 +434,7 @@ export function App() {
       setProgress(null);
       bump();
     }
-  }, [running, lesson, slot, system, v, input]);
+  }, [running, lesson, slot, system, v, input, overrides]);
 
   useEffect(() => {
     const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); running ? engine.cancel() : !lesson.blocked?.(input) && run(); } };
@@ -437,7 +446,8 @@ export function App() {
   const shownRun = running ? live.current.run : (lastRun.current[slot] || null);
   // the convergence chart follows the latest step that actually iterated (a 'bands' step does not)
   const scfRun = running ? live.current.scfRun : (lastRun.current[slot + ':scf'] || shownRun);
-  const preview = useMemo(() => structureFromInput(input), [input]);
+  // lessons whose first input is not a pw.x input (ld1.x) name the crystal to show
+  const preview = useMemo(() => structureFromInput(lesson.structureInput ? lesson.structureInput(v, system, input) : input), [input, lesson, v, system]);
   // Brillouin zone: cell in units of a, k-points from the last SCF run (2π/a)
   const runIsForInput = running || lastRun.current[slot + ':input'] === input;
   // frames: an animation provided by the lesson (e.g. a vibrational mode), else the run's trajectory (relax, MD)
@@ -464,6 +474,13 @@ export function App() {
   const klist = (running ? live.current.kRun : lastRun.current[slot + ':k'])?.klist ?? scfRun?.klist;
 
   const blocked = useMemo(() => lesson.blocked?.(input) || null, [lesson, input]);
+  // lessons that run several pw.x steps show them all in the Input tab
+  const lessonSteps = useMemo(() => {
+    if (!lesson.steps) return null;
+    const ov = overrides[slot] || {};
+    return lesson.steps(v, system, input).map((st, k) => (k === 0 ? { ...st, input }
+      : { ...st, generated: true, input: ov[st.label] ?? st.input, edited: ov[st.label] != null }));
+  }, [lesson, v, system, input, overrides, slot]);
   const View = lesson.View;
   const Guide = lesson.Guide;
   const lessonPins = (pins[lesson.id] || []).map((p) => ({ ...p, system: getSystem(p.systemId) }));
@@ -537,9 +554,14 @@ export function App() {
               <div class="input-tab">
                 <div class="input-note">
                   {lesson.sandbox ? 'Write any pw.x input.' : 'Generated from the lesson controls — edit freely; moving a control regenerates it.'}
-                  {!lesson.sandbox && <button class="ghost small" onClick={() => setInputs({ ...inputs, [slot]: lesson.template(v, system) })}>Reset</button>}
+                  {!lesson.sandbox && <button class="ghost small" onClick={() => { setInputs({ ...inputs, [slot]: lesson.template(v, system) }); setOverrides((o) => ({ ...o, [slot]: {} })); }}>Reset</button>}
                 </div>
-                <Editor value={input} onChange={(t) => setInputs((s) => ({ ...s, [slot]: t }))} />
+                {lessonSteps
+                  ? <StepEditor steps={lessonSteps} onChange={(st) => {
+                      setInputs((m) => ({ ...m, [slot]: st[0].input }));
+                      setOverrides((o) => ({ ...o, [slot]: Object.fromEntries(st.slice(1).filter((x) => x.edited).map((x) => [x.label, x.input])) }));
+                    }} note="Later steps are generated from the first one; edit any of them." />
+                  : <Editor value={input} onChange={(t) => setInputs((s) => ({ ...s, [slot]: t }))} />}
               </div>
             )}
             {tab === 'pseudo' && <PseudoPanel input={input} onInput={(t) => setInputs((m) => ({ ...m, [slot]: t }))} version={pseudoVersion} onUpload={() => setPseudoVersion((x) => x + 1)} />}
@@ -565,7 +587,7 @@ export function App() {
                 </div>
                 {showBz
                   ? <BZView cell={bz.cell} ibrav={bz.ibrav} ca={bz.ca} klist={klist} path={ld.path} />
-                  : <StructureView structure={structure} repeat={repeat ? [2, 2, 2] : [1, 1, 1]} />}
+                  : <StructureView structure={structure} repeat={repeat ? [2, 2, 2] : [1, 1, 1]} density={ld.density || null} />}
                 {showBz && <div class="bz-legend"><span class="lg-hs" />high-symmetry points <span class="lg-k" />irreducible k (size ∝ weight){ld.path && <><span class="lg-path" />band path</>}</div>}
                 {!showBz && traj.length > 1 && (
                   <div class="traj">

@@ -2,6 +2,8 @@
 // Windows bracket the expected LDA physics with some slack; they are regression checks, not
 // statements about experiment (see web/src/systems/index.js for the reference values).
 const budget = { secs: [0, 30] };
+// scf → nscf → projwfc.x → bands → projwfc.x (first use also downloads projwfc.wasm)
+const bandsBudget = { secs: [0, 40] };
 
 export const EXPECT = {
   'scf/Si': { ...budget, 'SCF iterations': [3, 12] },
@@ -22,13 +24,23 @@ export const EXPECT = {
   'eos/Cu': { ...budget, 'Lattice constant a₀': [3.50, 3.62], 'Bulk modulus B₀': [140, 200] },
   'eos/MgO': { ...budget, 'Lattice constant a₀': [4.13, 4.25], 'Bulk modulus B₀': [140, 190] },
 
+  // LDA vs PBE with pslibrary twins; native pw.x (7 volumes ±4%): Si 5.403 / 5.470 Å, C 3.536 / 3.573 Å, Al 3.986 / 4.042 Å
+  'xc/Si': { secs: [0, 60], 'a₀ LDA': [5.38, 5.42], 'a₀ PBE': [5.45, 5.49], 'B₀ LDA': [88, 104], 'B₀ PBE': [80, 96] },
+  'xc/C': { secs: [0, 60], 'a₀ LDA': [3.52, 3.55], 'a₀ PBE': [3.56, 3.59], 'B₀ LDA': [440, 495], 'B₀ PBE': [405, 460] },
+  'xc/Al': { secs: [0, 60], 'a₀ LDA': [3.96, 4.01], 'a₀ PBE': [4.02, 4.07], 'B₀ LDA': [70, 100], 'B₀ PBE': [65, 95] },
+
+  // ld1.x → pw.x; native: Si 2.0/2.2 bohr → 30 Ry, C 1.3/1.4 → 80 Ry, Al 2.2/2.4 → 25 Ry (1 mRy/atom)
+  'pseudo/Si': { secs: [0, 60], 'Cutoff for 1 mRy/atom': [25, 35], 'Transferability': [1, 5] },
+  'pseudo/C': { secs: [0, 60], 'Cutoff for 1 mRy/atom': [60, 100], 'Transferability': [5, 15] },
+  'pseudo/Al': { secs: [0, 60], 'Cutoff for 1 mRy/atom': [20, 30], 'Transferability': [0, 5] },
+
   // the gap label itself encodes direct vs indirect: a wrong type makes the tile missing → fail
-  'bands/Si': { ...budget, 'Indirect gap': [0.40, 0.65], 'Electrons in valence bands': [7.95, 8.05] },
-  'bands/Ge': { ...budget, 'Indirect gap': [0.20, 0.55], 'Electrons in valence bands': [7.95, 8.05] },
-  'bands/GaAs': { ...budget, 'Direct gap': [0.70, 1.10], 'Electrons in valence bands': [7.95, 8.05] },
-  'bands/C': { ...budget, 'Indirect gap': [3.80, 4.30], 'Electrons in valence bands': [7.95, 8.05] },
+  'bands/Si': { ...bandsBudget, 'Indirect gap': [0.40, 0.65], 'Electrons in valence bands': [7.95, 8.05] },
+  'bands/Ge': { ...bandsBudget, 'Indirect gap': [0.20, 0.55], 'Electrons in valence bands': [7.95, 8.05] },
+  'bands/GaAs': { ...bandsBudget, 'Direct gap': [0.70, 1.10], 'Electrons in valence bands': [7.95, 8.05] },
+  'bands/C': { ...bandsBudget, 'Indirect gap': [3.80, 4.30], 'Electrons in valence bands': [7.95, 8.05] },
   // free-electron DOS at E_F for Al: 3 n / (2 E_F) ≈ 0.39 states/eV/cell
-  'bands/Al': { ...budget, 'Occupied bandwidth': [10.5, 11.6], 'Electrons below E_F': [2.95, 3.05], 'DOS at E_F': [0.25, 0.55] },
+  'bands/Al': { ...bandsBudget, 'Occupied bandwidth': [10.5, 11.6], 'Electrons below E_F': [2.95, 3.05], 'DOS at E_F': [0.25, 0.55] },
 
   // k-points: insulators converge by 3³–4³, metals need ≥ 8³ (Al erratic, Cu slow)
   ...Object.fromEntries(['Si', 'C', 'MgO'].flatMap((i) => ['Al', 'Cu'].map((m) => [`kpoints/${i}+${m}`, {

@@ -3,9 +3,10 @@ import { useRef, useState, useEffect } from 'preact/hooks';
 /**
  * Vertical density-of-states panel that shares its energy axis with a neighbouring band plot.
  * `frame` = {top, height, min, max} as reported by <Plot onFrame>. Energies are already relative to the zero.
- * dos = {e, dos, idos}; overlays = [{label, color, dos}].
+ * dos = {e, dos, idos}; overlays = [{label, color, dos}] (pinned results, dashed);
+ * parts = [{label, color, dos}] (projected DOS of the same calculation, solid, with a legend).
  */
-export function DosPanel({ dos, frame, overlays = [], height }) {
+export function DosPanel({ dos, frame, overlays = [], parts = [], height }) {
   const host = useRef(null);
   const [w, setW] = useState(160);
   useEffect(() => {
@@ -44,6 +45,8 @@ export function DosPanel({ dos, frame, overlays = [], height }) {
         <polyline points={line(dos, 'idos', XN)} class="dos-idos" />
         <polyline points={line(dos)} class="dos-line" />
         {overlays.map((o) => <polyline points={line(o.dos)} class="dos-pin" style={{ stroke: o.color }}><title>{o.label}</title></polyline>)}
+        {parts.map((o) => <polyline points={line(o.dos)} class="dos-part" style={{ stroke: o.color }}><title>{o.label}</title></polyline>)}
+        {parts.map((o, i) => <text x={w - pad.r} y={frame.top + 28 + 13 * i} class="dos-part-label" style={{ fill: o.color }}>{o.label}</text>)}
         {inWin(0) && <line x1={pad.l} x2={w - pad.r} y1={Y(0)} y2={Y(0)} class="dos-zero" />}
         <text x={w - pad.r} y={frame.top + 12} class="dos-idos-label">┄ N(E), 0–{nmax.toFixed(0)} e</text>
         {dos.e[dos.e.length - 1] < max && (

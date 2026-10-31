@@ -1,8 +1,9 @@
 #!/bin/bash
-# Build pw.x for wasm32 (runs inside the flang-wasm container, see Makefile).
-# Produces:
-#   build/node/pw.x.js(.wasm)  - CLI build for Node (host filesystem via NODERAWFS)
-#   web/public/qe/pw.js(.wasm) - ES module factory for the browser (MEMFS, runs in a worker)
+# Build QE programs for wasm32 (runs inside the flang-wasm container, see Makefile).
+#   usage: build-qe.sh [program ...]     (default: pw projwfc pp ld1)
+# Produces, per program P:
+#   build/node/P.x.js(.wasm)  - CLI build for Node (host filesystem via NODERAWFS)
+#   web/public/qe/P.js(.wasm) - ES module factory for the browser (MEMFS, runs in a worker, loaded on first use)
 set -euo pipefail
 source /opt/emsdk/emsdk_env.sh >/dev/null 2>&1
 W=/w
@@ -11,6 +12,11 @@ B=$W/build/qe
 PREFIX=$W/build/prefix/lib
 RT=/opt/flang/wasm/lib/libFortranRuntime.a
 OPT=${OPT:--O2}
+JOBS=${JOBS:-$(nproc)}
+PROGRAMS=${*:-pw projwfc pp ld1}
+
+# program -> CMake target
+declare -A TARGET=([pw]=qe_pw_exe [projwfc]=qe_pp_projwfc_exe [pp]=qe_pp_exe [dos]=qe_pp_dos_exe [ld1]=qe_atomic_exe)
 
 if [ ! -f "$B/build.ninja" ]; then
   emcmake cmake -S "$SRC" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -22,25 +28,33 @@ if [ ! -f "$B/build.ninja" ]; then
     -DBLAS_LIBRARIES="$PREFIX/libblas.a;$RT" \
     -DLAPACK_LIBRARIES="$PREFIX/liblapack.a;$PREFIX/libblas.a;$RT"
 fi
-# CMake builds the libraries (and a plain pw.x we don't use); pw.x is relinked below.
-ninja -C "$B" qe_pw_exe
 
-# Link order as CMake would use it for pw.x
-LINK_LIBS=$(ninja -C "$B" -t commands qe_pw_exe | tail -1 | tr ' ' '\n' | grep '^lib/lib.*\.a$' | tr '\n' ' ')
 emcc $OPT -c $W/wasm/flang_wasm_shims.c -o $W/build/flang_wasm_shims.o
-OBJS="$B/PW/CMakeFiles/qe_pw_exe.dir/src/pwscf.f90.o $(for l in $LINK_LIBS; do echo -n "$B/$l "; done) \
-      $PREFIX/liblapack.a $PREFIX/libblas.a $RT $W/build/flang_wasm_shims.o"
 COMMON="$OPT ${EXTRA_LDFLAGS:-} -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=128MB -sMAXIMUM_MEMORY=4GB -sSTACK_SIZE=16MB -sEXIT_RUNTIME=1"
+mkdir -p $W/build/node $W/web/public/qe
+status=0
 
-mkdir -p $W/build/node
-emcc $OBJS $COMMON -sNODERAWFS=1 -o $W/build/node/pw.x.js 2> $W/build/link-node.log || { cat $W/build/link-node.log; exit 1; }
+for P in $PROGRAMS; do
+  T=${TARGET[$P]:?unknown program $P (known: ${!TARGET[*]})}
+  echo "=== $P ($T)"
+  # CMake builds the libraries (and a plain executable we don't use); the program is relinked below.
+  ninja -C "$B" -j "$JOBS" "$T"
+  # main objects and libraries in the order CMake would link them
+  LINE=$(ninja -C "$B" -t commands "$T" | tail -1 | tr ' ' '\n')
+  MAIN=$(echo "$LINE" | grep '\.o$' | grep -v '^-' | sed "s|^|$B/|" | tr '\n' ' ')
+  LIBS=$(echo "$LINE" | grep '^lib/lib.*\.a$' | sed "s|^|$B/|" | tr '\n' ' ')
+  OBJS="$MAIN $LIBS $PREFIX/liblapack.a $PREFIX/libblas.a $RT $W/build/flang_wasm_shims.o"
 
-mkdir -p $W/web/public/qe
-emcc $OBJS $COMMON -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createPW \
-  -sENVIRONMENT=worker -sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 \
-  -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain \
-  -o $W/web/public/qe/pw.js 2> $W/build/link-web.log || { cat $W/build/link-web.log; exit 1; }
+  emcc $OBJS $COMMON -sNODERAWFS=1 -o $W/build/node/$P.x.js 2> $W/build/link-node-$P.log || { cat $W/build/link-node-$P.log; exit 1; }
+  emcc $OBJS $COMMON -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=create_$P \
+    -sENVIRONMENT=worker -sINVOKE_RUN=0 -sFORCE_FILESYSTEM=1 \
+    -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain \
+    -o $W/web/public/qe/$P.js 2> $W/build/link-web-$P.log || { cat $W/build/link-web-$P.log; exit 1; }
 
-echo "--- remaining link warnings:"
-grep -A2 "signature mismatch" $W/build/link-node.log || echo "(none)"
+  echo "--- $P: remaining link warnings:"
+  if grep -A2 "signature mismatch" $W/build/link-node-$P.log; then status=1; else echo "(none)"; fi
+done
+# pw.x keeps its historical log name (AGENTS.md "Done means" checks link-node.log)
+if [ -f $W/build/link-node-pw.log ]; then cp $W/build/link-node-pw.log $W/build/link-node.log; fi
 ls -la $W/build/node $W/web/public/qe
+exit $status

@@ -4,8 +4,9 @@ import { DosPanel } from '../components/DosPanel.jsx';
 import { readOutputXml } from '../qe/xml.js';
 import { gaussianDos, at } from '../qe/dos.js';
 import { setParam, setCard } from '../qe/input.js';
-import { FCC_PATH, samplePath } from '../qe/analysis.js';
+import { FCC_PATH, samplePath, pathFromKpoints } from '../qe/analysis.js';
 import { RY_EV } from '../qe/parse.js';
+import { readProjections, channels } from '../qe/projwfc.js';
 import { pwInput, nocc, nelec, aBohr } from '../systems/index.js';
 import { ecutControl } from './l1-scf.jsx';
 import { Tiles, fmt, Ref } from './common.jsx';
@@ -32,6 +33,13 @@ export function analyse({ bands, nocc: no, metal, fermi }) {
     metal, zero: vbm, vbmK, cbmK, gap: cbm - vbm, direct: vbmK === cbmK,
     directGap: e[directAt][no] - e[directAt][no - 1], directAt,
   };
+}
+
+/** Axis labels; a label closer than 6% of the axis to the previous shown one is hidden (its tick line stays). */
+function tickLabels(path) {
+  const total = path.x[path.x.length - 1] || 1;
+  let last = -Infinity;
+  return path.ticks.map((t) => (t.x - last < 0.06 * total ? '' : ((last = t.x), t.label)));
 }
 
 function pathLabel(path, i) {
@@ -86,25 +94,20 @@ export default {
     'Al: the DOS near the bottom of the band grows like √E. Which model predicts that? Where does aluminium deviate from it?',
     'The bands calculation does not iterate to self-consistency. Why is that legitimate?',
   ],
+  steps: (values, sys, input) => plan(values, sys, input).steps,
   async execute(ctx) {
     const sys = ctx.system;
-    const { nbnd, density } = ctx.values;
-    const path = samplePath(FCC_PATH, density);
-    const kcard = `K_POINTS tpiba\n  ${path.kpts.length}\n` + path.kpts.map((k) => '  ' + k.map((c) => c.toFixed(6)).join('  ') + '  1').join('\n');
-    const withBands = (calc) => setParam(setParam(ctx.input, 'control', 'calculation', calc), 'system', 'nbnd', nbnd);
-    const nk = sys.metal ? 24 : 12;   // metals need denser sampling for a smooth DOS (Al 24³: ~3 s)
-    const nscf = setCard(withBands('nscf'), 'K_POINTS', `K_POINTS automatic\n  ${nk} ${nk} ${nk}  0 0 0`);
-    const bands = setCard(setParam(withBands('bands'), 'control', 'verbosity', 'high'), 'K_POINTS', kcard);
-    ctx.progress(0, 3, `SCF, then DOS on a ${nk}³ grid, then bands along the path`);
-    const [scf, dosRun, bnd] = await ctx.run([
-      { label: 'scf', input: ctx.input },
-      { label: `nscf ${nk}³ (DOS)`, input: nscf },
-      { label: 'bands', input: bands },
-    ]);
+    const p = plan(ctx.values, sys, ctx.input);
+    const steps = p.steps.map((st, k) => (k ? { ...st, input: ctx.stepInput(st.label, st.input) } : st));
+    ctx.progress(0, 5, `SCF, then DOS on a ${p.nk}³ grid, then bands along the path (+ projections on atomic orbitals)`);
+    const [scf, dosRun, pdosRun, bnd, fatRun] = await ctx.run(steps);
     const x = readOutputXml(dosRun.xml);
-    const dosSource = { eigs: x.eigenvalues, weights: x.weights, spinFactor: x.spinFactor, nk, nelec: x.nelec };
+    const dosSource = { eigs: x.eigenvalues, weights: x.weights, spinFactor: x.spinFactor, grid: `${p.nk}³ grid`, nelec: x.nelec };
+    // an edited band step may use other k-points than planned: then derive the axis from what pw.x used
+    const path = bnd.bands.k.length === p.path.kpts.length ? p.path : pathFromKpoints(bnd.bands.k);
     // metals: E_F from the dense nscf grid (more accurate than the SCF one) is the zero for bands and DOS
-    const d = { path, bands: bnd.bands, nocc: Math.round(scf.nelec / 2), metal: sys.metal, fermi: x.fermi ?? scf.fermi, dosSource };
+    const d = { path, bands: bnd.bands, nocc: Math.round(scf.nelec / 2), metal: sys.metal, fermi: x.fermi ?? scf.fermi, dosSource,
+      pdos: projectionsOf(pdosRun, x.eigenvalues.length), fat: projectionsOf(fatRun, bnd.bands.k.length) };
     ctx.set({ ...d, result: analyse(d) });
   },
   pin: (data, values, sys) => `${sys.formula} · ${values.ecut} Ry`,
@@ -117,14 +120,40 @@ export default {
   View: BandsView,
 };
 
+/** Projections per channel (species × l) from a projwfc.x step (its `filproj` file), if they match the expected k-points. */
+export function projectionsOf(run, nk) {
+  const text = Object.entries(run?.outputs || {}).find(([n]) => n.endsWith('.projwfc_up'))?.[1];
+  if (!text) return null;
+  const p = readProjections(text);
+  return p.nk === nk ? channels(p) : null;
+}
+
+/** The steps of this lesson: scf (the lesson input) → nscf on a dense grid (DOS) → projwfc → bands along the path → projwfc. */
+function plan(values, sys, input) {
+  const { nbnd, density } = values;
+  const path = samplePath(FCC_PATH, density);
+  const kcard = `K_POINTS tpiba\n  ${path.kpts.length}\n` + path.kpts.map((k) => '  ' + k.map((c) => c.toFixed(6)).join('  ') + '  1').join('\n');
+  const withBands = (calc) => setParam(setParam(input, 'control', 'calculation', calc), 'system', 'nbnd', nbnd);
+  const nk = sys.metal ? 24 : 12;   // metals need denser sampling for a smooth DOS (Al 24³: ~3 s)
+  const nscf = setCard(withBands('nscf'), 'K_POINTS', `K_POINTS automatic\n  ${nk} ${nk} ${nk}  0 0 0`);
+  const bands = setCard(setParam(withBands('bands'), 'control', 'verbosity', 'high'), 'K_POINTS', kcard);
+  // projwfc.x reads the wavefunctions left in outdir: the PDOS step must follow nscf, the fat-band step the bands run
+  const pdos = "&projwfc\n  filproj = 'pdos'\n  degauss = 0.01, DeltaE = 0.05\n/\n";
+  const fat = "&projwfc\n  filproj = 'fat'\n  lsym = .false.   ! k-points along a path: no symmetrisation, no PDOS\n/\n";
+  return {
+    path, nk, steps: [{ label: 'scf', input }, { label: `nscf ${nk}³ (DOS)`, input: nscf }, { label: 'PDOS', program: 'projwfc', input: pdos },
+      { label: 'bands', input: bands }, { label: 'orbital character', program: 'projwfc', input: fat }],
+  };
+}
+
 /**
  * DOS relative to the bands' energy zero. It stops where the highest computed band begins
  * (min over k of the top eigenvalue): above that, states are missing and the DOS would be wrong.
  */
-function dosOf(src, zero, width) {
+function dosOf(src, zero, width, proj) {
   const lo = Math.min(...src.eigs.map((x) => x[0])) - 4 * width;
   const hi = Math.min(...src.eigs.map((x) => x[x.length - 1]));
-  const d = gaussianDos(src.eigs, src.weights, { width, emin: lo, emax: hi, de: 0.02, spinFactor: src.spinFactor });
+  const d = gaussianDos(src.eigs, src.weights, { width, emin: lo, emax: hi, de: 0.02, spinFactor: src.spinFactor, proj });
   return { ...d, e: d.e.map((E) => E - zero) };
 }
 
@@ -134,8 +163,15 @@ const HEIGHT = 380;
 export function BandsView({ data, system, pins = [] }) {
   const [width, setWidth] = useState(0.3);
   const [frame, setFrame] = useState(null);
+  const [character, setCharacter] = useState('');
   const { path, bands, result: r, dosSource } = data;
   const dos = useMemo(() => (dosSource && r ? dosOf(dosSource, r.zero, width) : null), [dosSource, r, width]);
+  // orbital channels avoid the accent and cyan used by the bands themselves
+  const chanColors = ['--violet', '--green', '--pink', '--gold', '--cyan'].map(css);
+  const pdos = useMemo(() => (dosSource && r && data.pdos ? data.pdos.map((c, i) => ({ label: c.label, color: chanColors[i % chanColors.length], dos: dosOf(dosSource, r.zero, width, c.weight) })) : []),
+    [dosSource, r, width, data.pdos]);
+  const fat = data.fat?.find((c) => c.label === character);
+  const fatColor = chanColors[Math.max(0, data.fat?.findIndex((c) => c.label === character) ?? 0) % chanColors.length];
   const pinned = pins.filter((p) => p.data.result && p.data.dosSource);
   const pinDos = useMemo(() => pinned.map((p) => ({ label: p.label, color: css(p.color), dos: dosOf(p.data.dosSource, p.data.result.zero, width) })),
     [pinned.map((p) => p.key).join(), width]);
@@ -164,7 +200,7 @@ export function BandsView({ data, system, pins = [] }) {
   const tiles = r.metal ? [
     { label: 'Occupied bandwidth', value: fmt(r.bandwidth, 2), unit: ' eV', accent: true, sub: 'from band bottom to E_F' },
     system?.ref && { label: 'Free-electron E_F', value: fmt(freeElectronFermi(nelec(system), aBohr(system)), 2), unit: ' eV', sub: `${nelec(system)} electrons in the experimental cell` },
-    dos && { label: 'DOS at E_F', value: fmt(at(dos.e, dos.dos, 0), 3), unit: ' /eV', sub: `states per eV per cell, ${dosSource.nk}³ grid` },
+    dos && { label: 'DOS at E_F', value: fmt(at(dos.e, dos.dos, 0), 3), unit: ' /eV', sub: `states per eV per cell, ${dosSource.grid}` },
     { label: 'Bands crossing E_F', value: r.crossing, unit: '' },
   ] : [
     { label: r.direct ? 'Direct gap' : 'Indirect gap', value: fmt(r.gap, 3), unit: ' eV', accent: true, sub: system?.ref ? <Ref r={system.ref.gap} /> : 'Kohn–Sham gap along the path' },
@@ -191,13 +227,13 @@ export function BandsView({ data, system, pins = [] }) {
             data={table}
             height={HEIGHT}
             onFrame={setFrame}
-            rebuildKey={`bands-${nb}-${e.length}-${system?.id}-${overlay.map((p) => p.key).join()}`}
+            rebuildKey={`bands-${nb}-${e.length}-${system?.id}-${overlay.map((p) => p.key).join()}-${character}`}
             options={() => ({
               legend: { show: false },
               cursor: { y: false },
               scales: { x: { time: false, range: [0, path.x[path.x.length - 1]] } },
               axes: [
-                axis('', { splits: () => path.ticks.map((t) => t.x), values: () => path.ticks.map((t) => t.label), grid: { stroke: css('--grid-strong'), width: 1 } }),
+                axis('', { splits: () => path.ticks.map((t) => t.x), values: () => tickLabels(path), grid: { stroke: css('--grid-strong'), width: 1 } }),
                 axis(r.metal ? 'E − E_F (eV)' : 'E − E_VBM (eV)', { size: 56 }),
               ],
               series: [{}, ...[...Array(nb)].map((_, b) => ({ label: `band ${b + 1}`, stroke: occupiedBand(b) || r.metal ? accent : cyan, width: 2, points: { show: false } })), ...series],
@@ -217,11 +253,43 @@ export function BandsView({ data, system, pins = [] }) {
                   }
                   g.restore();
                 }],
+                // fat bands: a disc on every computed state, area ∝ weight of the chosen orbital channel
+                draw: fat ? [(u) => {
+                  const g = u.ctx;
+                  g.save();
+                  g.fillStyle = fatColor;
+                  g.globalAlpha = 0.55;
+                  for (let k = 0; k < e.length; k++) {
+                    const px = u.valToPos(xs[k], 'x', true);
+                    for (let b = 0; b < nb; b++) {
+                      const w = fat.weight[k][b];
+                      if (w < 0.02) continue;
+                      g.beginPath();
+                      g.arc(px, u.valToPos(e[k][b] - r.zero, 'y', true), 7 * Math.sqrt(w) * devicePixelRatio, 0, 2 * Math.PI);
+                      g.fill();
+                    }
+                  }
+                  g.restore();
+                }] : [],
               },
             })}
           />
-          <DosPanel dos={dos} frame={frame} overlays={pinDos} height={HEIGHT} />
+          <DosPanel dos={dos} frame={frame} overlays={pinDos} parts={pdos} height={HEIGHT} />
         </div>
+        {(data.fat || pdos.length > 0) && (
+          <div class="character-bar">
+            <span class="hint">Orbital character (projwfc.x):</span>
+            <div class="view-toggle">
+              <button class={!character ? 'on' : ''} onClick={() => setCharacter('')}>off</button>
+              {(data.fat || []).map((c, i) => (
+                <button class={character === c.label ? 'on' : ''} onClick={() => setCharacter(c.label)}>
+                  <i class="swatch" style={{ background: chanColors[i % chanColors.length] }} />{c.label}
+                </button>
+              ))}
+            </div>
+            {pdos.length > 0 && <span class="hint">coloured lines in the DOS: projected DOS per channel</span>}
+          </div>
+        )}
         {pinned.length > overlay.length && <div class="hint">Some pinned band structures used a different path resolution and are shown in the DOS only.</div>}
       </div>
     </>

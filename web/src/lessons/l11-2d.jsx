@@ -8,6 +8,14 @@ const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n
 const HBAR_EVS = 6.582119569e-16;   // eV·s (CODATA 2018)
 const NEAR_K = [0.02, 0.04, 0.06];  // extra points just past K towards Γ, as fractions of |KΓ|
 
+/** The two pw.x steps: scf (the lesson input) → bands along Γ–M–K–Γ. */
+function plan(values, sys, input) {
+  const path = hexPath(values.vacuum / sys.lattice.a, 12);
+  const kcard = `K_POINTS tpiba\n  ${path.kpts.length}\n` + path.kpts.map((k) => '  ' + k.map((c) => c.toFixed(6)).join('  ') + '  1').join('\n');
+  const bands = setCard(setParam(setParam(setParam(input, 'control', 'calculation', 'bands'), 'control', 'verbosity', 'high'), 'system', 'nbnd', 8), 'K_POINTS', kcard);
+  return { path, steps: [{ label: 'scf', input }, { label: 'bands', input: bands }] };
+}
+
 /** Γ–M–K–Γ path with a few extra points next to K (for the slope of the Dirac cone). */
 function hexPath(ca, density) {
   const p = samplePath(pathFor(4, ca).slice(0, 4), density);   // Γ–M–K–Γ (Γ→A is out of plane)
@@ -59,15 +67,14 @@ export default {
     'LDA underestimates the h-BN gap. By how much, roughly? Is that the same "band-gap problem" seen in lesson 5?',
     'Change the vacuum from 8 to 20 Å: does the band structure change? Why does the total energy hardly depend on it beyond ~10 Å?',
   ],
+  steps: (values, sys, input) => plan(values, sys, input).steps,
   async execute(ctx) {
     const sys = ctx.system;
-    const ca = ctx.values.vacuum / sys.lattice.a;
-    const path = hexPath(ca, 12);
-    const kcard = `K_POINTS tpiba\n  ${path.kpts.length}\n` + path.kpts.map((k) => '  ' + k.map((c) => c.toFixed(6)).join('  ') + '  1').join('\n');
-    const bands = setCard(setParam(setParam(setParam(ctx.input, 'control', 'calculation', 'bands'), 'control', 'verbosity', 'high'), 'system', 'nbnd', 8), 'K_POINTS', kcard);
+    const p = plan(ctx.values, sys, ctx.input);
     ctx.progress(0, 2, 'SCF, then bands Γ–M–K–Γ');
-    const [scf, bnd] = await ctx.run([{ label: 'scf', input: ctx.input }, { label: 'bands', input: bands }]);
-    ctx.set({ path, bands: bnd.bands, fermi: scf.fermi, homo: scf.homo, metal: sys.id === 'graphene', a: sys.lattice.a, energy: scf.energy });
+    const [scf, bnd] = await ctx.run(p.steps.map((st, k) => (k ? { ...st, input: ctx.stepInput(st.label, st.input) } : st)));
+    if (bnd.bands.k.length !== p.path.kpts.length) throw new Error('The band step uses other k-points than planned: this lesson needs the Γ–M–K–Γ path (press Reset).');
+    ctx.set({ path: p.path, bands: bnd.bands, fermi: scf.fermi, homo: scf.homo, metal: sys.id === 'graphene', a: sys.lattice.a, energy: scf.energy });
   },
   compare: [
     { label: 'Gap at K (eV)', get: (d) => (d.bands ? fmt(analyse(d).gapK, 2) : null) },

@@ -9,7 +9,8 @@ The QE source is *not* in this repo: it is exported from a separate QE git check
 ```bash
 make QE=/path/to/QE        # everything: container, LAPACK, src/qe, pw.x (wasm), web/dist
 make toolchain             # start the `qewasm` build container (idempotent)
-make pw                    # rebuild/relink pw.x only → build/node/pw.x.js + web/public/qe/pw.{js,wasm}
+make pw                    # rebuild/relink pw.x, projwfc.x, pp.x, ld1.x → build/node/P.x.js + web/public/qe/P.{js,wasm}
+                           # one program: docker exec qewasm bash /w/tools/build-qe.sh projwfc
 make web                   # vite build → web/dist
 make serve                 # vite preview on :4173 (needed by the e2e scripts)
 make compare               # native vs wasm over the QE test-suite (≈10 min; parallelism via JOBS, default 6). Redirect to build/compare.log
@@ -24,6 +25,10 @@ make pseudos                                                        # mirror SSS
 JOBS=6 python3 -I tools/fetch-pseudos.py --validate                 # + run every mirrored file through wasm pw.x (~5 min)
 node e2e/finder.mjs http://localhost:4173/                          # Pseudo Finder: pick an SSSP file, run, check it was fetched
 node e2e/sandbox.mjs http://localhost:4173/                         # guided/expert sandbox: tasks, import, cost block, round trip
+node e2e/steps.mjs http://localhost:4173/                           # step editor: edit a later step (lesson + expert workflow), run, check
+node e2e/post.mjs http://localhost:4173/                            # projwfc.x PDOS / fat bands, pp.x density (lesson + expert step)
+python3 -I tools/compare-post.py /path/to/native/bin                # projwfc.x, pp.x, ld1.x: wasm vs native, number by number
+python3 -I tools/gen-pslibrary.py --ld1 /path/to/native/ld1.x [--check]   # LDA pslibrary twins → web/public/pseudo (then pseudo-meta.py)
 node tools/builder-smoke.mjs [--accuracy fast,normal] [--jobs 6]    # every builder prototype through Node pw.x (~15 min) → build/builder-smoke.json
 node tools/fit-cost.mjs                                             # refit the cost model from that JSON (paste constants into sandbox/cost.js)
 
@@ -41,13 +46,16 @@ the host has no wasm flang or emcc. The e2e scripts use the host's `/usr/bin/goo
 | Path | What |
 |------|------|
 | `tools/wasm-fc` | The CMake Fortran "compiler". `-c` → flang to LLVM IR → rename symbols from `wasm/wrap.syms` to `__wrap_*` → flang IR to object. Link → emcc + flang runtime + shims |
-| `tools/build-qe.sh` | configure (first time only) + ninja; then relinks pw.x twice: Node CLI (`NODERAWFS`) and browser ES module (`MODULARIZE`, `INVOKE_RUN=0`, exports `FS,ENV,callMain`) |
+| `tools/build-qe.sh` | configure (first time only) + ninja; then relinks each program (`pw projwfc pp`, also `dos ld1`) twice: Node CLI (`NODERAWFS`) and browser ES module (`MODULARIZE`, `INVOKE_RUN=0`, exports `FS,ENV,callMain`). Program → CMake target table at the top |
 | `tools/build-lapack.sh` | reference BLAS/LAPACK 3.12.1 compiled file by file (LAPACK's own CMake fails on wasm) |
 | `tools/prepare-src.sh` | `git archive` QE + submodules devxlib/mbd/wannier90 → `src/qe`, apply `patches/*.patch` |
 | `tools/make-patch.sh` | diff edited `src/qe` against a pristine export → rewrites `patches/0001-wasm-portability.patch` |
 | `tools/compare-native.py` | runs every single-step `test-suite/pw_*` input natively and in wasm, compares E/F/P/E_F |
 | `wasm/flang_wasm_shims.c`, `wasm/wrap.syms` | ABI adapters for the toolchain's quirks (see below) |
-| `web/src/engine/` | `worker.js` runs pw.x in a module Web Worker; `engine.js` is the main-thread API (`engine.run(steps)`, `engine.cancel()`) |
+| `web/src/engine/` | `worker.js` runs QE programs in a module Web Worker (pw.x at start, others compiled on first use); `engine.js` is the main-thread API (`engine.run(steps)`, `engine.cancel()`) |
+| `web/src/qe/ld1.js` | ld1.x readers: orbital tables, log-derivatives (+ pole count for ghosts), transferability tests, Bessel test, AE levels |
+| `web/src/qe/projwfc.js`, `cube.js`, `isosurface.js` | projwfc.x `filproj` reader + channels (PDOS via `gaussianDos({proj})`); cube reader + periodic sampling; marching-tetrahedra isosurface |
+| `web/src/components/DensitySlice.jsx` | density colour map on a plane with the atoms in it (lesson 1); `StructureView` takes `density` (a cube) for the isosurface |
 | `web/src/qe/` | `parse.js` streaming pw.x output parser · `structure.js` cell/atoms from input or output · `input.js` `setParam`/`setCard` · `analysis.js` Birch–Murnaghan fit, fcc k-path |
 | `web/src/qe/linalg.js` | Jacobi eigensolver and harmonic modes (force constants → cm⁻¹ with CODATA constants) for the vibrations lesson |
 | `web/src/systems/extra.js`, `web/src/lessons/decks.js` | non-fcc crystals (bcc Fe, fcc Ni), 2D layers (graphene, h-BN) and extra molecules (O₂, CO), with input decks for them |
@@ -142,10 +150,32 @@ A lesson is a plain object (see `l2-cutoff.jsx` for a sweep, `l5-bands.jsx` for 
     const [run] = await ctx.run([{ label: 'scf', input: ctx.input }]);  // parsed stdout per step (+ run.xml); throws on error or Stop
     ctx.set({ run });
   },
+  steps?: (values, sys, input) => [{ label, input, program? }],  // multi-step lessons: every input, shown as tabs in the Input editor
   compare?: [{ label, get: (data, sys) => string }],  // columns of the "Compare systems" table
   pin?: (data, values, sys) => 'Si · 28 Ry',          // enables "📌 Pin this result" (max 3 per lesson, kept across systems)
   View: ({ data, values, system, pins, update }) => <.../> }  // pins: [{key, label, color, system, data}]; update(patch) edits data
 ```
+
+**Multi-step lessons** (`l5-bands.jsx`, `l11-2d.jsx`) build their inputs in one `plan(values, sys, input)` used by both
+`steps` and `execute`. Step 1 is always the editor input; later steps are generated from it, but the student may edit them
+in the Input tab. `execute` must take each later step through `ctx.stepInput(label, generated)`, which returns the edited text
+if there is one (edits are kept per slot, keyed by step label, and dropped by Reset or by moving a control). If an edited
+step can change what the analysis assumes (e.g. the k-path), check and fall back (`pathFromKpoints`) or throw a clear error.
+
+**Other programs.** A step `{ label, input, program: 'projwfc' | 'pp' | 'ld1' }` runs that program (prefix and outdir can
+stay at QE's defaults: the worker sets `ESPRESSO_TMPDIR`). Everything under `/work` is carried to the next step; a `*.UPF`
+written there (ld1.x) is also copied into `/pseudo`, so a later pw.x step can name it, and `engine.run` does not try to fetch
+it (it reads `file_pseudopw` of ld1 steps). A non-pw run carries `outputs` = {file name: text} of the files it created or
+changed, and `stdout` (its lines); the tiles and charts keep describing the last pw.x step. projwfc.x reads the wavefunctions
+left by the step before it, so order matters (PDOS right after nscf; `lsym=.false.` after a bands run).
+A lesson whose first input is not a pw.x input sets `structureInput: (values, sys, input) => pw input` for the structure view.
+ld1.x quirks: with `iswitch = 3` and `&test`, the test configuration is read as cards after `&test` (same format as the
+generation cards); further configurations need a separate `iswitch = 2` run with `file_pseudo`.
+
+**Workflow text** (`qe/workflow.js`): an expert sandbox input may hold several pw.x inputs separated by marker lines
+`! ==== step N: label ====`, or `! ==== step N: label [pp] ====` (also `[projwfc]`, `[ld1]`) for another program (a pw.x comment, so a single step stays a valid input). `splitSteps`/`joinSteps` convert; the
+steps run in order in fresh pw.x instances sharing `outdir`. A workflow ending in a `calculation='bands'` step is shown as a
+band structure (with the DOS of an `nscf` step, if any).
 
 `data.frames` (array of structures) replaces the structure view with an animation that loops automatically: the vibrations
 lesson uses it for normal modes. The structure card has a ▶ button for any trajectory (relaxation, MD).

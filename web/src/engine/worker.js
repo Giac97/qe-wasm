@@ -1,23 +1,33 @@
-// Runs pw.x (Emscripten build, MODULARIZE + ES6) inside a dedicated worker.
+// Runs QE programs (Emscripten builds, MODULARIZE + ES6) inside a dedicated worker: pw.x at start-up,
+// the post-processing programs (projwfc.x, pp.x) downloaded and compiled on first use.
 // Every step gets a fresh wasm instance: QE keeps its state in Fortran module
 // variables, so main() cannot safely be called twice in one instance. The
 // compiled WebAssembly.Module is cached, so a new instance costs milliseconds.
-// Files under /work/tmp (QE's outdir) are carried from one step to the next,
-// which is what multi-step workflows (scf -> bands, scf -> nscf) need.
+// Files under /work (QE's outdir /work/tmp, and whatever a program wrote next to its input) are carried from
+// one step to the next, which is what multi-step workflows (scf -> bands, ld1 -> pw) need. A pseudopotential
+// written by ld1.x is also put into /pseudo, where pw.x looks for it.
 
 let base = null;
-let compiled = null;
-let createPW = null;
+const programs = {};   // name -> Promise<{factory, compiled, size}>
 
 const post = (msg) => self.postMessage(msg);
+
+function load(name) {
+  programs[name] ??= (async () => {
+    const { default: factory } = await import(/* @vite-ignore */ base + name + '.js');
+    const resp = await fetch(base + name + '.wasm');
+    if (!resp.ok) throw new Error(`${name}.x is not available (${resp.status})`);
+    const size = Number(resp.headers.get('content-length')) || 0;
+    return { factory, compiled: await WebAssembly.compileStreaming(resp), size };
+  })();
+  programs[name].catch(() => { delete programs[name]; });
+  return programs[name];
+}
 
 async function init(baseUrl) {
   base = baseUrl;
   const t0 = performance.now();
-  ({ default: createPW } = await import(/* @vite-ignore */ base + 'pw.js'));
-  const resp = await fetch(base + 'pw.wasm');
-  const size = Number(resp.headers.get('content-length')) || 0;
-  compiled = await WebAssembly.compileStreaming(resp);
+  const { size } = await load('pw');
   post({ type: 'ready', ms: performance.now() - t0, size });
 }
 
@@ -44,9 +54,26 @@ function mkdirp(FS, path) {
   }
 }
 
+const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Files this step wrote next to its input (PDOS tables, cube files, pseudopotentials …), as text; carried files only if changed. */
+function outputs(FS, inputName, carry) {
+  const out = {};
+  for (const name of FS.readdir('/work')) {
+    const full = '/work/' + name;
+    if (name === '.' || name === '..' || name === inputName || name === 'input_tmp.in' || FS.isDir(FS.stat(full).mode)) continue;
+    const data = FS.readFile(full);
+    if (!same(data, carry[full])) out[name] = new TextDecoder().decode(data);
+  }
+  return out;
+}
+
 async function runStep(step, pseudos, carry, jobId, index) {
   let exitCode = null;
-  const mod = await createPW({
+  const program = step.program || 'pw';
+  if (!programs[program]) post({ type: 'line', jobId, step: index, line: `(loading ${program}.x …)` });
+  const { factory, compiled } = await load(program);
+  const mod = await factory({
     print: (line) => post({ type: 'line', jobId, step: index, line }),
     printErr: (line) => post({ type: 'line', jobId, step: index, line, err: true }),
     instantiateWasm(imports, done) {
@@ -68,26 +95,30 @@ async function runStep(step, pseudos, carry, jobId, index) {
   for (const [path, data] of Object.entries(carry)) {
     mkdirp(FS, path.slice(0, path.lastIndexOf('/')));
     FS.writeFile(path, data);
+    if (/^\/work\/[^/]+\.upf$/i.test(path)) FS.writeFile('/pseudo/' + path.slice(6), data);
   }
   FS.chdir('/work');
-  FS.writeFile('/work/pw.in', step.input);
+  const inputName = program + '.in';
+  FS.writeFile('/work/' + inputName, step.input);
 
   const t0 = performance.now();
   let error = null;
   try {
-    const rc = mod.callMain(['-i', 'pw.in']);
+    const rc = mod.callMain(['-i', inputName]);
     if (exitCode === null && typeof rc === 'number') exitCode = rc;
   } catch (e) {
     if (e && e.name === 'ExitStatus') exitCode = e.status;
     else error = String(e && e.message ? e.message : e);
   }
   const ms = performance.now() - t0;
-  const outFiles = snapshot(FS, '/work/tmp');
+  const outFiles = snapshot(FS, '/work');
+  delete outFiles['/work/' + inputName];
+  delete outFiles['/work/input_tmp.in'];
   let xml = null;
   for (const [p, d] of Object.entries(outFiles)) {
     if (p.endsWith('data-file-schema.xml')) xml = new TextDecoder().decode(d);
   }
-  return { exitCode: exitCode ?? 0, error, ms, files: outFiles, xml };
+  return { exitCode: exitCode ?? 0, error, ms, files: outFiles, xml, outputs: program === 'pw' ? {} : outputs(FS, inputName, carry) };
 }
 
 async function runJob({ jobId, steps, pseudos }) {
@@ -97,7 +128,7 @@ async function runJob({ jobId, steps, pseudos }) {
     post({ type: 'step', jobId, step: i, label: steps[i].label });
     const r = await runStep(steps[i], pseudos, carry, jobId, i);
     carry = r.files;
-    results.push({ exitCode: r.exitCode, error: r.error, ms: r.ms, xml: r.xml });
+    results.push({ exitCode: r.exitCode, error: r.error, ms: r.ms, xml: r.xml, outputs: r.outputs });
     if (r.error || r.exitCode !== 0) break;
   }
   post({ type: 'done', jobId, results });

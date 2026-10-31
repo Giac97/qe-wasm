@@ -25,6 +25,17 @@ await page.goto(url + '#sandbox');
 await page.waitForSelector('.engine-dot.ready', { timeout: 60000 });
 await page.waitForSelector('.gb-section');
 
+// 0. every crystal prototype can be selected (and generates an input or says why not)
+const protoNames = await page.$$eval('.gb-proto', (bs) => bs.map((b) => b.querySelector('b')?.textContent || b.textContent));
+const unselectable = [];
+for (let i = 0; i < protoNames.length; i++) {
+  await page.click(`.gb-proto >> nth=${i}`);
+  await page.waitForTimeout(150);
+  if (await page.$eval('.gb-proto.on', (e) => e.textContent) !== await page.$eval(`.gb-proto >> nth=${i}`, (e) => e.textContent)) unselectable.push(protoNames[i]);
+}
+check(!unselectable.length && !problems.length, `all ${protoNames.length} prototypes selectable ${unselectable.join(', ')} ${problems.join('; ')}`);
+await page.click('.gb-proto:has-text("diamond")');
+
 // 1. default: diamond Si, LDA, scf
 let err = await run();
 check(!err && (await tiles())['Total energy'], `default Si scf runs ${err || ''}`);

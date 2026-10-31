@@ -1,11 +1,13 @@
 import uPlot from 'uplot';
 import { LevelDiagram, Tiles, fmt } from './common.jsx';
-import { BandsView, analyse } from './l5-bands.jsx';
+import { BandsView, analyse, projectionsOf } from './l5-bands.jsx';
+import { readCube } from '../qe/cube.js';
 import { Plot, axis, palette, logValues } from '../components/Plot.jsx';
 import { DEFAULT_STATE, catalogue, generate, readHeader, stepsFor } from '../sandbox/builder.js';
 import { pseudoLibrary } from '../engine/engine.js';
 import { readOutputXml } from '../qe/xml.js';
-import { birchMurnaghan } from '../qe/analysis.js';
+import { splitSteps } from '../qe/workflow.js';
+import { birchMurnaghan, pathFromKpoints } from '../qe/analysis.js';
 import { RY_EV } from '../qe/parse.js';
 import { estimate } from '../sandbox/cost.js';
 
@@ -57,8 +59,11 @@ export default {
   async execute(ctx) {
     const h = readHeader(ctx.input);
     if (!h?.intact) {
-      const [run] = await ctx.run([{ label: 'pw.x', input: ctx.input }]);
-      ctx.set({ task: 'expert', run });
+      // expert input: one input, or a workflow of steps sharing outdir
+      const steps = splitSteps(ctx.input);
+      if (steps.length > 1) ctx.progress(0, steps.length, steps.map((st) => st.label).join(' → '));
+      const runs = await ctx.run(steps);
+      ctx.set(expertResult(steps, runs));
       return;
     }
     const gen = generate(h.state, catalogue(await pseudoLibrary()));
@@ -69,7 +74,7 @@ export default {
       const x = readOutputXml(dosRun.xml);
       const metal = gen.meta.metal;
       const d = { path, bands: bnd.bands, nocc: Math.round(scf.nelec / 2), metal, fermi: x.fermi ?? scf.fermi,
-        dosSource: { eigs: x.eigenvalues, weights: x.weights, spinFactor: x.spinFactor, nk: gen.meta.kpts.map((n) => Math.min(2 * n, 16)).join('×'), nelec: x.nelec } };
+        dosSource: { eigs: x.eigenvalues, weights: x.weights, spinFactor: x.spinFactor, grid: gen.meta.kpts.map((n) => Math.min(2 * n, 16)).join('×') + ' grid', nelec: x.nelec } };
       ctx.set({ task: 'bands', run: scf, ...d, result: analyse(d) });
     } else if (gen.task === 'eos') {
       const { jobs, factors } = stepsFor(gen);
@@ -98,6 +103,32 @@ export default {
     );
   },
 };
+
+const calcOf = (input) => /calculation\s*=\s*['"](\w[\w-]*)['"]/i.exec(input)?.[1].toLowerCase() || 'scf';
+
+/**
+ * Result of an expert input. A workflow with a 'bands' step is shown as a band structure (plus the DOS of an 'nscf' step,
+ * and the PDOS / orbital character of projwfc.x steps that follow nscf / bands); a pp.x cube file as a density isosurface;
+ * anything else as the last pw.x run.
+ */
+function expertResult(steps, runs) {
+  const kinds = steps.map((st) => (st.program && st.program !== 'pw' ? st.program : calcOf(st.input)));
+  const pwRuns = runs.filter((_, i) => !steps[i].program || steps[i].program === 'pw');
+  const cube = runs.flatMap((r) => Object.entries(r.outputs || {})).find(([name]) => name.endsWith('.cube'));
+  const density = cube ? readCube(cube[1]) : null;
+  const ib = kinds.lastIndexOf('bands'), bnd = runs[ib];
+  if (ib < 0 || !bnd?.bands?.e.length || bnd.bands.k.length < 2) return { task: 'expert', run: pwRuns[pwRuns.length - 1], density };
+  const scf = runs[kinds.indexOf('scf')] || runs[0];
+  const inscf = kinds.lastIndexOf('nscf'), nscf = runs[inscf];
+  const x = nscf?.xml ? readOutputXml(nscf.xml) : null;
+  const fermi = x?.fermi ?? scf.fermi;
+  const metal = scf.homo == null && fermi != null;   // smearing (or no gap reported): treat as a metal
+  const after = (i) => (kinds[i + 1] === 'projwfc' ? runs[i + 1] : null);
+  const d = { path: pathFromKpoints(bnd.bands.k), bands: bnd.bands, nocc: Math.round(scf.nelec / 2), metal, fermi,
+    dosSource: x ? { eigs: x.eigenvalues, weights: x.weights, spinFactor: x.spinFactor, grid: `${x.eigenvalues.length} irreducible k-points`, nelec: x.nelec } : null,
+    pdos: x ? projectionsOf(after(inscf), x.eigenvalues.length) : null, fat: projectionsOf(after(ib), bnd.bands.k.length) };
+  return { task: 'bands', run: scf, ...d, result: analyse(d), density };
+}
 
 function RelaxResult({ run }) {
   const e = run.scf.map((s) => s.energy);

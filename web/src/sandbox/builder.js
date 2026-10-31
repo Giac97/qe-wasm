@@ -58,7 +58,8 @@ const toCart = (f, cell) => [0, 1, 2].map((d) => f[0] * cell[0][d] + f[1] * cell
 /** Experimental lattice constant from the lesson registry when the same material and structure is known. */
 function knownA(proto, species) {
   for (const s of Object.values(SYSTEMS)) {
-    if (s.molecule || s.structure !== proto.id) continue;
+    // only experimental references count (systems/extra.js gives lattice constants as inputs, without ref.a)
+    if (s.molecule || s.structure !== proto.id || !s.ref?.a) continue;
     const el = s.atoms.map(([x]) => x);
     if (proto.sites({}).map(([slot]) => species[proto.slots.indexOf(slot)]).join() === el.join()) return { a: s.ref.a.value, src: s.name };
   }

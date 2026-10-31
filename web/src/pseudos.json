@@ -1,6 +1,30 @@
 [
  {
   "element": "Al",
+  "file": "Al.pz-n-kjpaw_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "PAW",
+  "zValence": 3.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · PAW",
+  "note": "pslibrary 1.0.0 recipe, generated here with ld1.x (tools/gen-pslibrary.py); cutoffs of its SSSP PBE twin",
+  "size": 1701666
+ },
+ {
+  "element": "Al",
   "file": "Al.pz-vbc.UPF",
   "functional": "LDA",
   "type": "NC",
@@ -70,6 +94,30 @@
   "kind": "LDA · norm-conserving",
   "note": "von Barth–Car",
   "size": 25092
+ },
+ {
+  "element": "C",
+  "file": "C.pz-n-kjpaw_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "PAW",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 35,
+    "rho": 280
+   },
+   "normal": {
+    "wfc": 45,
+    "rho": 360
+   },
+   "high": {
+    "wfc": 60,
+    "rho": 480
+   }
+  },
+  "kind": "LDA · PAW",
+  "note": "pslibrary 1.0.0 recipe, generated here with ld1.x (tools/gen-pslibrary.py); cutoffs of its SSSP PBE twin",
+  "size": 896509
  },
  {
   "element": "C",
@@ -334,6 +382,30 @@
   "kind": "LDA · ultrasoft",
   "note": "RRKJ ultrasoft",
   "size": 535551
+ },
+ {
+  "element": "Si",
+  "file": "Si.pz-n-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated here with ld1.x (tools/gen-pslibrary.py); cutoffs of its SSSP PBE twin",
+  "size": 1315598
  },
  {
   "element": "Si",

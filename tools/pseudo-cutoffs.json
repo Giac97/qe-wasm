@@ -93,5 +93,23 @@
   "high": 40,
   "note": "von Barth–Car",
   "measured": "1 mRy/atom from 28 Ry"
+ },
+ "Si.pz-n-rrkjus_psl.1.0.0.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "pslibrary 1.0.0 recipe, generated here with ld1.x (tools/gen-pslibrary.py); cutoffs of its SSSP PBE twin"
+ },
+ "Al.pz-n-kjpaw_psl.1.0.0.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "pslibrary 1.0.0 recipe, generated here with ld1.x (tools/gen-pslibrary.py); cutoffs of its SSSP PBE twin"
+ },
+ "C.pz-n-kjpaw_psl.1.0.0.UPF": {
+  "low": 35,
+  "normal": 45,
+  "high": 60,
+  "note": "pslibrary 1.0.0 recipe, generated here with ld1.x (tools/gen-pslibrary.py); cutoffs of its SSSP PBE twin"
  }
 }

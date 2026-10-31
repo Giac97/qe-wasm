@@ -1,0 +1,16 @@
+ &input
+   title = 'Si', zed = 14.0, rel = 1, config = '[Ne] 3s2 3p2', iswitch = 3, dft = 'PZ', prefix = 'si',
+   rlderiv = 3.0, eminld = -2.0, emaxld = 1.0, deld = 0.01, nld = 3,
+ /
+ &inputp
+   pseudotype = 1, lloc = 1, tm = .true., file_pseudopw = 'Si.lab.UPF', author = 'Plane-Wave Lab',
+ /
+2
+3S  1  0  2.00  0.00  2.00  2.00  0.0
+3P  2  1  2.00  0.00  2.20  2.20  0.0
+ &test
+   nconf = 1, ecutmin = 8, ecutmax = 40, decut = 4,
+ /
+2
+3S  1  0  2.00  0.00  2.00  2.00  0.0
+3P  2  1  2.00  0.00  2.20  2.20  0.0

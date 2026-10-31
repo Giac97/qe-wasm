@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { color, radius, elementOf } from '../qe/elements.js';
+import { isosurface } from '../qe/isosurface.js';
+
+const BOHR = 0.529177210903;   // Å
 
 function replicate(st, n) {
   const out = [];
@@ -33,10 +37,16 @@ function bonds(atoms) {
 
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-export function StructureView({ structure, repeat = [2, 2, 2], showCell = true }) {
+/**
+ * three.js view of a structure. `density` (a cube from pp.x, optional) adds an isosurface with an isovalue slider,
+ * repeated like the atoms.
+ */
+export function StructureView({ structure, repeat = [2, 2, 2], showCell = true, density = null }) {
   const host = useRef(null);
   const ctx = useRef(null);
   const [hover, setHover] = useState(null);
+  const [isoFrac, setIsoFrac] = useState(0.6);
+  const dmax = density ? density.data.reduce((m, x) => Math.max(m, x), 0) : 0;
 
   // one-time three.js setup
   useEffect(() => {
@@ -86,7 +96,9 @@ export function StructureView({ structure, repeat = [2, 2, 2], showCell = true }
     };
     renderer.domElement.addEventListener('pointermove', onMove);
 
-    ctx.current = { renderer, scene, camera, controls, group, framed: null };
+    const surface = new THREE.Group();
+    group.add(surface);
+    ctx.current = { renderer, scene, camera, controls, group, surface, framed: null };
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -101,7 +113,7 @@ export function StructureView({ structure, repeat = [2, 2, 2], showCell = true }
     const c = ctx.current;
     if (!c) return;
     const { group, camera, controls } = c;
-    for (const o of [...group.children]) { group.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
+    for (const o of [...group.children]) { if (o === c.surface) continue; group.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
     if (!structure) return;
 
     const atoms = replicate(structure, repeat);
@@ -159,9 +171,54 @@ export function StructureView({ structure, repeat = [2, 2, 2], showCell = true }
     }
   }, [structure, repeat.join(','), showCell]);
 
+  // isosurface of the density, one copy per repeated cell
+  useEffect(() => {
+    const c = ctx.current;
+    if (!c) return;
+    for (const o of [...c.surface.children]) { c.surface.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
+    if (!density || !structure?.periodic) return;
+    const tri = isosurface(density, isoFrac * dmax);
+    if (!tri.length) return;
+    for (let i = 0; i < tri.length; i++) tri[i] *= BOHR;
+    // the surface spans pp.x's cell, while the atoms are drawn where the input puts them (not wrapped into a cell):
+    // move every triangle by lattice vectors into the cell-sized box centred on the atoms
+    const inv = new THREE.Matrix3().set(...[0, 1, 2].flatMap((r) => structure.cell.map((v) => v[r]))).invert();
+    const [A, B, C] = structure.cell.map((v) => new THREE.Vector3(...v));
+    const home = structure.atoms.reduce((v, a) => v.add(new THREE.Vector3(a.x, a.y, a.z)), new THREE.Vector3())
+      .multiplyScalar(1 / structure.atoms.length).applyMatrix3(inv).subScalar(0.5);
+    const cen = new THREE.Vector3(), f = new THREE.Vector3(), shift = new THREE.Vector3();
+    for (let t = 0; t < tri.length; t += 9) {
+      cen.set((tri[t] + tri[t + 3] + tri[t + 6]) / 3, (tri[t + 1] + tri[t + 4] + tri[t + 7]) / 3, (tri[t + 2] + tri[t + 5] + tri[t + 8]) / 3);
+      f.copy(cen).applyMatrix3(inv).sub(home);
+      shift.set(0, 0, 0).addScaledVector(A, Math.floor(f.x)).addScaledVector(B, Math.floor(f.y)).addScaledVector(C, Math.floor(f.z));
+      for (let q = 0; q < 9; q += 3) { tri[t + q] -= shift.x; tri[t + q + 1] -= shift.y; tri[t + q + 2] -= shift.z; }
+    }
+    let g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(tri, 3));
+    g = mergeVertices(g, 1e-4);
+    g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: cssVar('--cyan') || '#38bdf8', transparent: true, opacity: 0.55, roughness: 0.4, side: THREE.DoubleSide, depthWrite: false });
+    const r = structure.periodic ? repeat : [1, 1, 1];
+    const mesh = new THREE.InstancedMesh(g, mat, r[0] * r[1] * r[2]);
+    const [a, b, cc] = structure.cell;
+    const m4 = new THREE.Matrix4();
+    let n = 0;
+    for (let i = 0; i < r[0]; i++) for (let j = 0; j < r[1]; j++) for (let k = 0; k < r[2]; k++) {
+      mesh.setMatrixAt(n++, m4.makeTranslation(i * a[0] + j * b[0] + k * cc[0], i * a[1] + j * b[1] + k * cc[1], i * a[2] + j * b[2] + k * cc[2]));
+    }
+    mesh.renderOrder = 1;
+    c.surface.add(mesh);
+  }, [density, isoFrac, structure, repeat.join(',')]);
+
   return (
     <div class="structure" ref={host}>
       {!structure && <div class="structure-empty">Structure preview appears here</div>}
+      {density && (
+        <label class="iso-control" title="Isosurface: all points where the electron density equals this value">
+          ρ = <span class="mono">{(isoFrac * dmax / BOHR ** 3).toFixed(3)}</span> e/Å³
+          <input type="range" min={0.1} max={0.95} step={0.05} value={isoFrac} onInput={(e) => setIsoFrac(+e.currentTarget.value)} />
+        </label>
+      )}
       {hover && (
         <div class="structure-hover">
           <b>{hover.s}</b> {hover.x.toFixed(3)} {hover.y.toFixed(3)} {hover.z.toFixed(3)} Å

@@ -104,12 +104,14 @@ class Engine {
   }
 
   /**
-   * Run a sequence of pw.x steps ({input, label}) sharing QE's outdir.
-   * Resolves with one {exitCode, error, ms, xml} per executed step.
+   * Run a sequence of QE steps ({input, label, program?}) sharing the outdir; program is pw (default), projwfc or pp.
+   * Resolves with one {exitCode, error, ms, xml, outputs} per executed step (outputs: files written by post-processing).
    */
   async run(steps, { onLine, onStep } = {}) {
     if (this.job) throw new Error('engine busy');
-    const names = [...new Set(steps.flatMap((s) => pseudosOf(s.input)))];
+    // pseudopotentials the job itself writes (ld1.x `file_pseudopw`) are not fetched
+    const made = new Set(steps.filter((s) => s.program === 'ld1').flatMap((s) => [...s.input.matchAll(/file_pseudopw\s*=\s*['"]([^'"]+)['"]/gi)].map((m) => m[1])));
+    const names = [...new Set(steps.filter((s) => !s.program || s.program === 'pw').flatMap((s) => pseudosOf(s.input)))].filter((n) => !made.has(n));
     const pseudos = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await loadPseudo(n)])));
     if (this.state.status === 'loading') await new Promise((r) => { this.pending = r; });
     return new Promise((resolve, reject) => {

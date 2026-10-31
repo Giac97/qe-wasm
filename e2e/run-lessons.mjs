@@ -7,7 +7,7 @@ import { EXPECT } from './expect.mjs';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const only = process.argv.slice(3);
-const LESSONS = ['scf', 'cutoff', 'kpoints', 'eos', 'bands', 'relax', 'magnetism', 'md', 'vibrations', 'twod', 'sandbox'];
+const LESSONS = ['scf', 'cutoff', 'kpoints', 'eos', 'xc', 'bands', 'relax', 'magnetism', 'md', 'vibrations', 'twod', 'pseudo', 'sandbox'];
 const out = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 

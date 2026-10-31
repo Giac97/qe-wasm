@@ -16,8 +16,8 @@ await page.waitForSelector('.ptable .pt');
 await page.click('.pt:has-text("Si")');
 const options = await page.$$eval('.pp-opt code', (c) => c.map((x) => x.textContent));
 console.log('Si options:', options.join(' | '));
-// the SSSP option is the one from the library
-const sssp = await page.$('.pp-opt:has(.pp-opt-src:has-text("SSSP")) button:has-text("Use in input")');
+// the SSSP option is the library's PBE file (bundled files may mention SSSP in their notes too)
+const sssp = await page.$('.pp-opt:has(code:text-is("Si.pbe-n-rrkjus_psl.1.0.0.UPF")) button:has-text("Use in input")');
 await sssp.click();
 await page.click('button:has-text("Set recommended cutoffs")');
 await page.waitForTimeout(300);

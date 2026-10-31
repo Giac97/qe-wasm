@@ -5,10 +5,11 @@
 /**
  * @param {number[][]} eigs   eigenvalues (eV) per k-point
  * @param {number[]} weights  k-point weights summing to 1
- * @param {object} o          {width (eV), emin, emax, de (eV), spinFactor (2 unless spin-polarised)}
+ * @param {object} o          {width (eV), emin, emax, de (eV), spinFactor (2 unless spin-polarised),
+ *                            proj: optional weight per state [k][band] (projected DOS, e.g. from projwfc.x)}
  * @returns {{e: number[], dos: number[], idos: number[]}} DOS in states/eV/cell, integrated DOS in states/cell
  */
-export function gaussianDos(eigs, weights, { width = 0.1, emin, emax, de = 0.01, spinFactor = 2 } = {}) {
+export function gaussianDos(eigs, weights, { width = 0.1, emin, emax, de = 0.01, spinFactor = 2, proj } = {}) {
   const n = Math.floor((emax - emin) / de) + 1;
   const e = Array.from({ length: n }, (_, i) => emin + i * de);
   const dos = new Float64Array(n);
@@ -16,21 +17,23 @@ export function gaussianDos(eigs, weights, { width = 0.1, emin, emax, de = 0.01,
   const reach = 6 * width;
   eigs.forEach((levels, k) => {
     const wk = weights[k] * spinFactor * norm;
-    for (const eps of levels) {
+    levels.forEach((eps, b) => {
+      const pw = proj ? proj[k][b] : 1;
+      if (!pw) return;
       const i0 = Math.max(0, Math.ceil((eps - reach - emin) / de));
       const i1 = Math.min(n - 1, Math.floor((eps + reach - emin) / de));
       for (let i = i0; i <= i1; i++) {
         const x = (e[i] - eps) / width;
-        dos[i] += wk * Math.exp(-x * x);
+        dos[i] += wk * pw * Math.exp(-x * x);
       }
-    }
+    });
   });
   // integrated DOS: exact for the Gaussian (error function) rather than a Riemann sum,
   // so N(E) reaches the electron count even for coarse grids
   const idos = e.map((E) => {
     let s = 0;
     eigs.forEach((levels, k) => {
-      for (const eps of levels) s += weights[k] * spinFactor * 0.5 * (1 + erf((E - eps) / width));
+      levels.forEach((eps, b) => { s += weights[k] * spinFactor * (proj ? proj[k][b] : 1) * 0.5 * (1 + erf((E - eps) / width)); });
     });
     return s;
   });

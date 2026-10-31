@@ -112,3 +112,30 @@ export function pathFor(ibrav, ca = 1) {
     default: return null;
   }
 }
+
+/**
+ * Path axis from the k-points of a bands run (Cartesian, 2π/a), for paths not planned by the app (an edited or
+ * hand-written band step). Ticks go where the direction changes; large jumps are discontinuities ("A|B").
+ * Corners are labelled Γ at the origin, otherwise by their coordinates.
+ */
+export function pathFromKpoints(kpts) {
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const len = (v) => Math.hypot(...v);
+  const frac = (c) => { const q = ['', '¼', '½', '¾'][Math.round(Math.abs(c) * 4) % 4]; return Math.abs(c * 4 - Math.round(c * 4)) < 1e-4 && q && Math.abs(c) < 1 ? (c < 0 ? '-' : '') + q : String(+c.toFixed(3)); };
+  const name = (k) => (len(k) < 1e-6 ? 'Γ' : `(${k.map(frac).join(',')})`);
+  const steps = kpts.slice(1).map((k, i) => len(sub(k, kpts[i])));
+  const typical = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)] || 1;
+  const x = [0], ticks = [{ x: 0, label: name(kpts[0]) }];
+  steps.forEach((d, i) => {
+    const jump = d > 4 * typical;
+    x.push(x[i] + (jump ? 0 : d));
+    if (jump) { ticks[ticks.length - 1].label += '|' + name(kpts[i + 1]); return; }
+    const next = kpts[i + 2];
+    const turn = !next || len(sub(next, kpts[i + 1])) > 4 * typical || (() => {
+      const u = sub(kpts[i + 1], kpts[i]), v = sub(next, kpts[i + 1]);
+      return (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (len(u) * len(v) || 1) < 0.999;
+    })();
+    if (turn) ticks.push({ x: x[i + 1], label: name(kpts[i + 1]) });
+  });
+  return { kpts, x, ticks };
+}

@@ -185,6 +185,50 @@ index be62373..fcaffcc 100644
  }
  
  /* Computing the N-Dimensional FFT 
+diff --git a/PP/src/adduscore.f90 b/PP/src/adduscore.f90
+index 1aec97a..ce21776 100644
+--- a/PP/src/adduscore.f90
++++ b/PP/src/adduscore.f90
+@@ -282,7 +282,7 @@ SUBROUTINE init_cores(ntyp,rcsq)
+ 
+  any_uspp = any(upf(1:ntyp)%tvanp)
+  IF(.not.any_uspp) THEN
+-  CALL errore('init_cores',' USPP not found.')
++  CALL errore('init_cores',' USPP not found.', 1)
+  ENDIF
+  nlm=1
+  DO i=1,ntyp
+@@ -462,7 +462,7 @@ SUBROUTINE init_cores(ntyp,rcsq)
+    occ(nlm)=2.
+    nlm=nlm+1
+   ELSE
+-   CALL errore('init_cores','Z higher than Rn, not yet implemented.')
++   CALL errore('init_cores','Z higher than Rn, not yet implemented.', 1)
+   ENDIF
+ 
+   Zsc=Zcmax(i)-Zc
+diff --git a/PP/src/chdens_module.f90 b/PP/src/chdens_module.f90
+index 3e60c76..fd8ada1 100644
+--- a/PP/src/chdens_module.f90
++++ b/PP/src/chdens_module.f90
+@@ -624,7 +624,7 @@ SUBROUTINE chdens (plot_files,plot_num,nc)
+           ELSE
+              CALL plot_3d_bspline(celldm(1), at, nat, tau, atm, ityp, rhor,&
+                   nx, ny, nz, m1, m2, m3, x0, e1, e2, e3, output_format, &
+-                  ounit, rhotot, .FALSE.)
++                  ounit, .FALSE.)
+           END IF
+   
+        ELSEIF (ionode) THEN
+@@ -648,7 +648,7 @@ SUBROUTINE chdens (plot_files,plot_num,nc)
+              ELSE
+                 CALL plot_3d_bspline(celldm(1), at, nat, tau, atm, ityp, rhor,&
+                      nx, ny, nz, m1, m2, m3, x0, e1, e2, e3, output_format, &
+-                     ounit, rhotot, .FALSE.)
++                     ounit, .FALSE.)
+              ENDIF
+              !
+           ENDIF
 diff --git a/PW/src/fcp_relaxation.f90 b/PW/src/fcp_relaxation.f90
 index 254dd0e..7f454b7 100644
 --- a/PW/src/fcp_relaxation.f90
@@ -277,3 +321,16 @@ index 9c943fa..777ad43 100755
  	vec[nmax+1] = -vec[nmax];
  	ensemble[i] = ddot_(&n2, vec, &ix, beefxc, &iy);
      }
+diff --git a/atomic/src/c6_tfvw.f90 b/atomic/src/c6_tfvw.f90
+index c224a19..4f718ec 100644
+--- a/atomic/src/c6_tfvw.f90
++++ b/atomic/src/c6_tfvw.f90
+@@ -420,7 +420,7 @@ subroutine dvxc_dn(mesh, rho, dvxc)
+    ! compute the derivative of xc-potential w.r.t local density.
+    ! some routine in PH and flibs will be called
+    !
+-   use xc_lib, only : xclib_set_threshold, xclib_dft_is
++   use xc_lib, only : xclib_set_threshold, xclib_dft_is, dmxc
+    !
+    implicit none
+    !
