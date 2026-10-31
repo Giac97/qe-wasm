@@ -32,6 +32,8 @@ node e2e/steps.mjs http://localhost:4173/                           # step edito
 node e2e/post.mjs http://localhost:4173/                            # projwfc.x PDOS / fat bands, pp.x density (lesson + expert step)
 python3 -I tools/compare-post.py /path/to/native/bin                # projwfc.x, pp.x, ld1.x: wasm vs native, number by number
 python3 -I tools/gen-pslibrary.py --ld1 /path/to/native/ld1.x [--check]   # LDA pslibrary twins → web/public/pseudo (then pseudo-meta.py)
+python3 -I tools/gen-lda-set.py --ld1 /path/to/native/ld1.x --test     # the bundled LDA set → build/lda-set (copy to web/public/pseudo)
+python3 -I tools/validate-lda-set.py /path/to/native/bin [system …]   # cutoffs, a0, B0, moments of the set (native pw.x)
 node tools/builder-smoke.mjs [--accuracy fast,normal] [--jobs 6]    # every builder prototype through Node pw.x (~15 min) → build/builder-smoke.json
 node tools/fit-cost.mjs                                             # refit the cost model from that JSON (paste constants into sandbox/cost.js)
 
@@ -71,7 +73,7 @@ the host has no wasm flang or emcc. The e2e scripts use the host's `/usr/bin/goo
 | `web/src/qe/xml.js` | reads eigenvalues, k-weights, E_F, nelec from `data-file-schema.xml` (regex-based, so it works in Node and workers) |
 | `web/src/systems/index.js` | materials registry: structure, pseudopotentials, experimental references with source URLs; `pwInput(sys, opts)` generator |
 | `web/src/lessons/` | one file per lesson. `index.js` holds `GROUPS` (sidebar sections, course order and numbering): add a new lesson there |
-| `web/public/pseudo/` → `web/src/pseudos.json` | bundled pseudopotentials. The JSON is **generated** by `tools/pseudo-meta.py` (UPF headers + `tools/pseudo-cutoffs.json`); never edit it by hand |
+| `web/public/pseudo/` → `web/src/pseudos.json` | bundled pseudopotentials, all generated here (`tools/gen-lda-set.py`: pslibrary + own recipes; licences in `docs/PSEUDO-LICENSES.md`). The JSON is **generated** by `tools/pseudo-meta.py` (UPF headers + `tools/pseudo-cutoffs.json`); never edit it by hand |
 | `tools/pseudo-sets.json`, `tools/fetch-pseudos.py` | which sets are mirrored, family → licence/reference mapping; download, md5 check, `index.json` writer |
 | `web/public/pseudo-library/` | **generated, gitignored** mirror (SSSP 1.3.0 PBE efficiency, 68 elements, ~51 MB). The browser fetches a file only when an input names it |
 | `web/src/components/PseudoPanel.jsx` | Pseudo Finder: periodic table, per-file cutoffs/licence/reference, "use in input", recommended cutoffs |

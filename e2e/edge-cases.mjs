@@ -30,7 +30,7 @@ await page.click('.mode-bar button:has-text("Expert")');
 const setInput = async (fn) => page.evaluate(fn);
 await page.click('.cm-content');
 await page.keyboard.press('Control+a');
-await page.keyboard.insertText(`&control\n/\n&system\n ibrav=2, celldm(1)=10.2, nat=2, ntyp=1, ecutwfc=-5\n/\n&electrons\n/\nATOMIC_SPECIES\n Si 28.086 Si.pz-vbc.UPF\nATOMIC_POSITIONS (alat)\n Si 0 0 0\n Si 0.25 0.25 0.25\nK_POINTS gamma\n`);
+await page.keyboard.insertText(`&control\n/\n&system\n ibrav=2, celldm(1)=10.2, nat=2, ntyp=1, ecutwfc=-5\n/\n&electrons\n/\nATOMIC_SPECIES\n Si 28.086 Si.pz-n-tm_pwlab.1.0.UPF\nATOMIC_POSITIONS (alat)\n Si 0 0 0\n Si 0.25 0.25 0.25\nK_POINTS gamma\n`);
 await page.click('.btn.run');
 await page.waitForSelector('.btn.run:not([disabled])', { timeout: 60000 });
 await page.waitForTimeout(500);

@@ -12,19 +12,19 @@ const molecule = (id, m) => { const x = { id, ...m, molecule: true, structure: '
 // lattice constants are inputs here (close to experiment), not reference values shown to students
 crystal('Fe', {
   formula: 'Fe', name: 'Iron', structure: 'bcc', metal: true, blurb: 'ferromagnet, bcc',
-  lattice: { ibrav: 3, a: 2.868 }, species: { Fe: 'Fe.pz-nd-rrkjus.UPF' }, atoms: [['Fe', 0, 0, 0]],
+  lattice: { ibrav: 3, a: 2.868 }, species: { Fe: 'Fe.pz-n-rrkjus_psl.1.0.0.UPF' }, atoms: [['Fe', 0, 0, 0]],
   about: 'The archetypal ferromagnet. Narrow 3d bands at the Fermi level make it favourable to split the spin-up and spin-down electrons.',
 });
 crystal('Ni', {
   formula: 'Ni', name: 'Nickel', structure: 'fcc', metal: true, blurb: 'ferromagnet, fcc, small moment',
-  lattice: { ibrav: 2, a: 3.524 }, species: { Ni: 'Ni.pz-nd-rrkjus.UPF' }, atoms: [['Ni', 0, 0, 0]],
+  lattice: { ibrav: 2, a: 3.524 }, species: { Ni: 'Ni.pz-n-rrkjus_psl.1.0.0.UPF' }, atoms: [['Ni', 0, 0, 0]],
   about: 'Its 3d band is almost full: only a small imbalance between spin-up and spin-down electrons remains, so the moment is much smaller than in iron.',
 });
 
 // ---------------------------------------------------------------- molecules
 molecule('O2', {
   formula: 'O₂', name: 'Oxygen', blurb: 'spin triplet ground state',
-  species: { O: [15.999, 'O.pz-rrkjus.UPF'] },
+  species: { O: [15.999, 'O.pz-n-rrkjus_psl.1.0.0.UPF'] },
   starts: { equilibrium: [['O', 0, 0, 0], ['O', 1.21, 0, 0]] },
   ref: {
     singletTriplet: { value: 0.9773, unit: 'eV', note: 'a¹Δg above the X³Σg⁻ ground state', src: W('Singlet_oxygen') },
@@ -33,7 +33,7 @@ molecule('O2', {
 });
 molecule('CO', {
   formula: 'CO', name: 'Carbon monoxide', blurb: 'one stiff triple bond',
-  species: { C: [12.011, 'C.pz-rrkjus.UPF'], O: [15.999, 'O.pz-rrkjus.UPF'] },
+  species: { C: [12.011, 'C.pz-n-rrkjus_psl.1.0.0.UPF'], O: [15.999, 'O.pz-n-rrkjus_psl.1.0.0.UPF'] },
   starts: { stretched: [['C', 0, 0, 0], ['O', 1.20, 0, 0]], equilibrium: [['C', 0, 0, 0], ['O', 1.13, 0, 0]] },
   ref: { stretch: { value: 2143, unit: 'cm⁻¹', note: 'free CO', src: W('Carbon_monoxide'), fromSummary: true } },
   about: 'A triple bond between two light atoms: one stiff, fast vibration — the textbook diatomic oscillator.',
@@ -46,13 +46,13 @@ MOLECULES.H2O.ref.modes = {
 // ------------------------------------------------------------------ 2D layers
 crystal('graphene', {
   formula: 'C', name: 'Graphene', structure: 'honeycomb', metal: false, blurb: 'semimetal, Dirac cones',
-  lattice: { ibrav: 4, a: 2.46 }, species: { C: 'C.pz-rrkjus.UPF' }, atoms: [['C', 1 / 3, 2 / 3, 0], ['C', 2 / 3, 1 / 3, 0]],
+  lattice: { ibrav: 4, a: 2.46 }, species: { C: 'C.pz-n-rrkjus_psl.1.0.0.UPF' }, atoms: [['C', 1 / 3, 2 / 3, 0], ['C', 2 / 3, 1 / 3, 0]],
   ref: { vF: { value: '≈ 10⁶', unit: 'm/s', src: W('Graphene'), fromSummary: true } },
   about: 'One layer of carbon in a honeycomb. Its two sublattices are equivalent, and that symmetry protects the touching of the π bands at K: the Dirac cone.',
 });
 crystal('hBN', {
   formula: 'BN', name: 'Hexagonal boron nitride', structure: 'honeycomb', metal: false, blurb: 'wide-gap insulator',
-  lattice: { ibrav: 4, a: 2.50 }, species: { B: 'B.pz-vbc.UPF', N: 'N.pz-rrkjus.UPF' }, atoms: [['B', 1 / 3, 2 / 3, 0], ['N', 2 / 3, 1 / 3, 0]],
+  lattice: { ibrav: 4, a: 2.50 }, species: { B: 'B.pz-n-rrkjus_psl.1.0.0.UPF', N: 'N.pz-n-rrkjus_psl.1.0.0.UPF' }, atoms: [['B', 1 / 3, 2 / 3, 0], ['N', 2 / 3, 1 / 3, 0]],
   ref: { gap: { value: '5.9–6.4', unit: 'eV', src: W('Boron_nitride'), fromSummary: true } },
   about: 'The same honeycomb as graphene, but the two sublattices now hold different atoms. Breaking that symmetry opens a large gap at K.',
 });

@@ -13,7 +13,7 @@ export function guidedSteps(gen) {
   if (!gen.input) return [{ label: 'not runnable', input: placeholder(gen.state || DEFAULT_STATE, gen.errors) }];
   if (gen.task === 'bands') return stepsFor(gen).steps;
   if (gen.task === 'eos') return stepsFor(gen).jobs;
-  return [{ label: gen.task, input: gen.input }];
+  return stepsFor(gen).steps;   // the task, plus a pp.x step when something is to be visualised
 }
 
 /** The plan written out as one editable workflow text, the builder header first. */

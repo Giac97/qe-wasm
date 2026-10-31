@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { PROTOTYPES, EXTRA_MOLECULES } from './builder.js';
+import { PROTOTYPES, EXTRA_MOLECULES, VIZ } from './builder.js';
 import { MOLECULES } from '../systems/index.js';
 import { importStructure } from './importers.js';
 import { estimate } from './cost.js';
@@ -182,6 +182,31 @@ export function GuidedBuilder({ state, set, cat, gen, disabled }) {
             ecutwfc {gen.meta.wfc} Ry, ecutrho {gen.meta.rho} Ry · {gen.meta.kpts ? `k-grid ${gen.meta.kpts.join('×')}` : 'Γ only'} · {gen.meta.nelec} electrons
           </div>
         )}
+      </Section>
+
+      <Section title="5 · Visualise (pp.x)">
+        {(() => {
+          const ok = ['scf', 'relax', 'vc-relax'].includes(gen.task);
+          const nocc = gen.meta?.nocc;
+          return (
+            <>
+              <Seg value={ok ? state.viz : 'off'} disabled={disabled || !ok} onChange={(viz) => set({ viz })}
+                options={[{ id: 'off', label: 'Off' }, ...Object.entries(VIZ).map(([id, v]) => ({ id, label: v.label, help: v.help, disabled: v.magnetic && !state.magnetism }))]} />
+              {ok && state.viz === 'orbital' && nocc != null && (
+                <div class="gb-row">
+                  <label class="gb-field"><span>band</span>
+                    <input type="number" min="1" max={nocc + 8} disabled={disabled} value={gen.meta.vizBand} onChange={(e) => set({ vizBand: +e.currentTarget.value })} />
+                  </label>
+                  <button type="button" class="ghost small" disabled={disabled} onClick={() => set({ vizBand: nocc })}>highest occupied ({nocc})</button>
+                  <button type="button" class="ghost small" disabled={disabled} onClick={() => set({ vizBand: nocc + 1 })}>lowest empty ({nocc + 1})</button>
+                </div>
+              )}
+              <div class="gb-note">{!ok ? 'Available after an SCF or a relaxation.' : state.viz === 'off'
+                ? 'After the run, pp.x can write the density, one orbital or the spin density on the FFT grid, shown as a 3D surface and a cut through the cell.'
+                : VIZ[state.viz]?.help + (state.viz === 'orbital' ? ' (Γ for molecules; for crystals the first k-point of the grid)' : '')}</div>
+            </>
+          );
+        })()}
       </Section>
 
       <details class="gb-adv">

@@ -14,11 +14,18 @@ export const CELLS = TABLE.split(' ').map((c) => { const [el, r, col] = c.split(
 const heavy = (c) => c.wfc > 60 || c.rho > 600;
 const kb = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} kB`);
 
+// where the bundled files come from (docs/PSEUDO-LICENSES.md); shown like the sources of library entries
+const BUNDLED_SOURCE = (file) => (/_psl\./.test(file)
+  ? { name: 'pslibrary 1.0.0, generated with ld1.x', license: 'GPL-2.0-or-later', license_url: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html', reference: 'A. Dal Corso, Comput. Mater. Sci. 95, 337 (2014)' }
+  : /_pwlab\./.test(file)
+    ? { name: 'Plane-Wave Lab recipe (Troullier–Martins), generated with ld1.x', license: 'GPL-3.0-or-later', license_url: 'https://www.gnu.org/licenses/gpl-3.0.en.html', reference: 'recipe in the file (PP_INPUTFILE)' }
+    : null);
+
 /** All options for every element: bundled LDA files and library entries. */
 function catalogue(lib) {
   const opts = {};
   const add = (el, o) => (opts[el] ||= []).push(o);
-  for (const p of bundled) add(p.element, { origin: 'bundled', set: 'Bundled (QE library)', element: p.element, file: p.file, functional: p.functional, type: p.type, zValence: p.zValence, cutoffs: p.cutoffs.normal, size: p.size, note: p.note });
+  for (const p of bundled) add(p.element, { origin: 'bundled', set: 'Bundled LDA', element: p.element, file: p.file, functional: p.functional, type: p.type, zValence: p.zValence, cutoffs: p.cutoffs.normal, size: p.size, note: p.note, src: BUNDLED_SOURCE(p.file) });
   for (const s of lib?.sets || [])
     for (const e of s.entries) add(e.element, { origin: 'library', set: s.title, setId: s.id, ...e, src: lib.sources[e.source] });
   for (const name of userPseudos.keys()) add(elementOf(name), { origin: 'uploaded', set: 'Uploaded', file: name });
@@ -115,7 +122,7 @@ export function PseudoPanel({ input, onInput, version, onUpload }) {
               </div>
               <div class="pp-opt-src">
                 {o.set}
-                {o.src && <> · {o.src.name} ({o.family}) · <a href={o.src.license_url} target="_blank" rel="noreferrer">{o.src.license}</a> · {o.src.reference}</>}
+                {o.src && <> · {o.src.name}{o.family ? ` (${o.family})` : ''} · <a href={o.src.license_url} target="_blank" rel="noreferrer">{o.src.license}</a> · {o.src.reference}</>}
                 {o.note && <> · {o.note}</>}
               </div>
               <div class="pp-opt-actions">

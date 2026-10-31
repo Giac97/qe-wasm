@@ -32,11 +32,35 @@ mirror of SSSP (`web/public/pseudo-library/`). This file records which licences 
 - **CC BY-SA (SG15):** ShareAlike only binds adaptations; the files are distributed verbatim.
 - **GPL files:** distributed as-is with the licence reference. A UPF file is its own source form.
 
-## Bundled LDA set (`web/public/pseudo/`, 15 files: Al As B C(×2) Cu Fe Ga Ge H Mg N Ni O Si)
-Files from the Quantum ESPRESSO pseudopotential library (pseudopotentials.quantum-espresso.org, `upf_files/`). Checked: the home
-page, `/legacy_tables` and `/home/unified-pseudopotential-format` contain no licence or copyright statement, and neither do the
-UPF headers of the bundled files. **Open question:** ask the QE developers about the terms before public deployment, or replace
-these files with pslibrary (GPL v2+) equivalents.
+## Bundled LDA set (`web/public/pseudo/`): licence-clean since 2026-10-31
+Until commit 72e249c the app bundled 15 files from the QE pseudopotential library (`*.pz-vbc`, `*.pz-bhs`, `*.pz-rrkjus`, …)
+whose licence could not be established (no statement on the site or in the files). They were replaced by files generated
+here with a native `ld1.x` by `tools/gen-lda-set.py`, from two sources with a clear licence:
+
+| Files | Source | Licence |
+|---|---|---|
+| `H B C N O Mg Fe Ni Cu Ga Ge As .pz-*_psl.1.0.0.UPF` (12, ultrasoft) | pslibrary 1.0.0 recipes (A. Dal Corso, github.com/dalcorso/pslibrary at commit `835dd64`), functional `pz` | GPL-2.0-or-later, like the recipes |
+| `Al.pz-n-tm_pwlab.1.0.UPF`, `Si.pz-n-tm_pwlab.1.0.UPF`, `C.pz-tm_pwlab.1.0.UPF` (norm-conserving) | Plane-Wave Lab's own Troullier–Martins recipes (in `tools/gen-lda-set.py`, written into each file's `PP_INPUTFILE`) | GPL-3.0-or-later, as the rest of this project |
+
+Validation (native pw.x, `tools/validate-lda-set.py`; old = the QE-library file it replaces):
+
+| System | a₀ old → new (vs exp.) | 1 mRy/atom cutoff old → new | Notes |
+|---|---|---|---|
+| Si | −0.54 % → −0.76 % | 30 → 30 Ry | own NC: local d + NLCC (local p gave +0.90 %) |
+| C (NC) | −1.13 % → −0.87 % | 100 → 80 Ry | own NC, local p |
+| C (US) | −1.12 % → −0.85 % | 30 → 40 Ry | |
+| Al | −2.26 % → −1.91 % | 25 → 25 Ry | own NC: local d + NLCC (local p gave +2.2 %) |
+| Ge | −0.73 % → −0.45 % | 25 → 25 Ry | |
+| GaAs | −1.87 % → −0.79 % | 35 → 60 Ry (a₀ converged at 40) | Ga with 3d in the valence; a 3d-in-core NC Ga was unstable |
+| MgO | −0.49 % → −1.11 % | 50 → 50 Ry | Mg with 2s2p semicore; all-electron LDA ≈ −1 %, so the old value benefited from error cancellation |
+| Cu | −1.73 % → −2.43 % | 25 → 60 Ry (a₀ converged at 40) | |
+| Fe | −3.66 % → −3.70 %, M 2.20 → 2.14 μB | 35 → 50 Ry | |
+| Ni | −2.80 % → −2.58 %, M 0.72 → 0.73 μB | 25 → 60 Ry (a₀, M converged at 40) | |
+| H₂O, NH₃, h-BN | — | 70, 70, 60 → 45, 40, 45 Ry | the old NC H and B were the hard ones |
+
+Own recipes also pass `ld1.x` transferability tests (s→p promotion and ionisation: |ΔE| ≤ 2.1 mRy for Si and Al, 9.7 mRy
+for the ionised C²⁺, the hardest test) and the ghost check (no extra poles in the logarithmic derivatives). The norm-conserving
+d-local recipes for Ga, Ge and As were rejected: their crystal SCF failed or scattered by several per cent.
 
 ## Generated pslibrary LDA files (`web/public/pseudo/*.pz-*_psl.1.0.0.UPF`, added 2026-10-31)
 `Si.pz-n-rrkjus_psl.1.0.0.UPF`, `Al.pz-n-kjpaw_psl.1.0.0.UPF`, `C.pz-n-kjpaw_psl.1.0.0.UPF`, for the LDA-vs-PBE lesson.
@@ -48,7 +72,7 @@ recipes in github.com/dalcorso/pslibrary at commit `835dd64` (`us_ps_high.job`, 
   of these three elements; native pw.x total energies agree within 0.015 mRy and pressures within 0.03 kbar (Si, Al, C bulk,
   8×8×8 k, SSSP cutoffs). The files are not byte-identical: the originals were made with ld1.x v5.1 (2014), so headers and
   the last printed digits of some values differ (e.g. 3S eigenvalue −0.794724 vs −0.794725 Ry).
-- These three files are a first step towards the replacement suggested above for the QE-library set.
+- These three twins stay for the LDA-vs-PBE lesson; the general bundled set is described in the section above.
 
 ## Not about pseudopotentials, but found while checking
 The app ships a WebAssembly build of Quantum ESPRESSO, which is GPL (v2 or later). Hosting `web/dist` publicly is distribution of

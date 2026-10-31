@@ -20,7 +20,7 @@ export const SYSTEMS = {
   Si: {
     formula: 'Si', name: 'Silicon', structure: 'diamond', metal: false,
     blurb: 'covalent semiconductor, indirect gap',
-    species: { Si: [28.086, 'Si.pz-vbc.UPF'] }, atoms: DIAMOND('Si'),
+    species: { Si: [28.086, 'Si.pz-n-tm_pwlab.1.0.UPF'] }, atoms: DIAMOND('Si'),
     ref: {
       a: { value: 5.431, unit: 'Å', note: '20 °C', src: W('Silicon') },
       B: { value: 97.6, unit: 'GPa', src: W('Silicon'), fromSummary: true },
@@ -31,7 +31,7 @@ export const SYSTEMS = {
   C: {
     formula: 'C', name: 'Diamond', structure: 'diamond', metal: false,
     blurb: 'very stiff, wide gap, hard pseudopotential',
-    species: { C: [12.011, 'C.pz-vbc.UPF'] }, atoms: DIAMOND('C'),
+    species: { C: [12.011, 'C.pz-tm_pwlab.1.0.UPF'] }, atoms: DIAMOND('C'),
     ref: {
       a: { value: 3.567, unit: 'Å', note: '300 K', src: W('Lattice_constant') },
       B: { value: 443, unit: 'GPa', note: '4 K (Kittel)', src: W('Bulk_modulus') },
@@ -42,18 +42,18 @@ export const SYSTEMS = {
   Ge: {
     formula: 'Ge', name: 'Germanium', structure: 'diamond', metal: false,
     blurb: 'indirect gap at L',
-    species: { Ge: [72.63, 'Ge.pz-bhs.UPF'] }, atoms: DIAMOND('Ge'),
+    species: { Ge: [72.63, 'Ge.pz-n-rrkjus_psl.1.0.0.UPF'] }, atoms: DIAMOND('Ge'),
     ref: {
       a: { value: 5.658, unit: 'Å', note: '20 °C', src: W('Germanium') },
       B: { value: 75, unit: 'GPa', src: W('Germanium') },
       gap: { value: 0.67, unit: 'eV', note: 'indirect, 300 K', src: W('Germanium') },
     },
-    about: 'Below silicon in the periodic table: larger, softer, smaller gap. Its conduction-band minimum sits at L, not near X.',
+    about: 'Below silicon in the periodic table: larger, softer, smaller gap; in experiment the conduction-band minimum sits at L. LDA pulls the Γ conduction state down so far that the computed gap closes at Γ: the band-gap problem at its most extreme.',
   },
   GaAs: {
     formula: 'GaAs', name: 'Gallium arsenide', structure: 'zincblende', metal: false,
     blurb: 'polar semiconductor, direct gap',
-    species: { Ga: [69.723, 'Ga.pz-bhs.UPF'], As: [74.922, 'As.pz-bhs.UPF'] }, atoms: DIAMOND('Ga', 'As'),
+    species: { Ga: [69.723, 'Ga.pz-dnl-rrkjus_psl.1.0.0.UPF'], As: [74.922, 'As.pz-n-rrkjus_psl.1.0.0.UPF'] }, atoms: DIAMOND('Ga', 'As'),
     ref: {
       a: { value: 5.653, unit: 'Å', src: W('Gallium_arsenide') },
       gap: { value: 1.424, unit: 'eV', note: 'direct, 300 K (1.52 eV cryogenic)', src: W('Gallium_arsenide') },
@@ -63,7 +63,7 @@ export const SYSTEMS = {
   Al: {
     formula: 'Al', name: 'Aluminium', structure: 'fcc', metal: true,
     blurb: 'nearly free-electron metal',
-    species: { Al: [26.982, 'Al.pz-vbc.UPF'] }, atoms: FCC('Al'),
+    species: { Al: [26.982, 'Al.pz-n-tm_pwlab.1.0.UPF'] }, atoms: FCC('Al'),
     ref: {
       a: { value: 4.046, unit: 'Å', note: '300 K', src: W('Lattice_constant') },
       B: { value: 76, unit: 'GPa', src: W('Aluminium'), fromSummary: true },
@@ -73,7 +73,7 @@ export const SYSTEMS = {
   Cu: {
     formula: 'Cu', name: 'Copper', structure: 'fcc', metal: true,
     blurb: 'd-band metal, ultrasoft pseudopotential',
-    species: { Cu: [63.546, 'Cu.pz-d-rrkjus.UPF'] }, atoms: FCC('Cu'),
+    species: { Cu: [63.546, 'Cu.pz-dn-rrkjus_psl.1.0.0.UPF'] }, atoms: FCC('Cu'),
     ref: {
       a: { value: 3.615, unit: 'Å', note: '20 °C', src: W('Copper'), fromSummary: true },
       B: { value: 140, unit: 'GPa', src: W('Copper'), fromSummary: true },
@@ -83,7 +83,7 @@ export const SYSTEMS = {
   MgO: {
     formula: 'MgO', name: 'Magnesium oxide', structure: 'rocksalt', metal: false,
     blurb: 'ionic insulator',
-    species: { Mg: [24.305, 'Mg.pz-n-vbc.UPF'], O: [15.999, 'O.pz-rrkjus.UPF'] }, atoms: ROCKSALT('Mg', 'O'),
+    species: { Mg: [24.305, 'Mg.pz-spnl-rrkjus_psl.1.0.0.UPF'], O: [15.999, 'O.pz-n-rrkjus_psl.1.0.0.UPF'] }, atoms: ROCKSALT('Mg', 'O'),
     ref: {
       a: { value: 4.212, unit: 'Å', src: W('Magnesium_oxide') },
       gap: { value: 7.8, unit: 'eV', src: W('Magnesium_oxide') },
@@ -186,7 +186,7 @@ const molecule = (m) => ({ ...m, molecule: true, structure: 'molecule' });
 export const MOLECULES = {
   H2O: molecule({
     formula: 'H₂O', name: 'Water', blurb: 'bent, two lone pairs',
-    species: { O: [15.999, 'O.pz-rrkjus.UPF'], H: [1.008, 'H.pz-vbc.UPF'] },
+    species: { O: [15.999, 'O.pz-n-rrkjus_psl.1.0.0.UPF'], H: [1.008, 'H.pz-rrkjus_psl.1.0.0.UPF'] },
     starts: {
       'stretched & bent': [['O', 0, 0, 0], ['H', 1.05, 0, 0], ['H', -0.18, 1.0, 0]],
       compressed: [['O', 0, 0, 0], ['H', 0.85, 0, 0], ['H', -0.25, 0.82, 0]],
@@ -198,7 +198,7 @@ export const MOLECULES = {
   }),
   NH3: molecule({
     formula: 'NH₃', name: 'Ammonia', blurb: 'trigonal pyramid, one lone pair',
-    species: { N: [14.007, 'N.pz-rrkjus.UPF'], H: [1.008, 'H.pz-vbc.UPF'] },
+    species: { N: [14.007, 'N.pz-n-rrkjus_psl.1.0.0.UPF'], H: [1.008, 'H.pz-rrkjus_psl.1.0.0.UPF'] },
     starts: {
       'distorted pyramid': [['N', 0, 0, 0], ['H', 1.05, 0, -0.30], ['H', -0.52, 0.91, -0.30], ['H', -0.52, -0.91, -0.30]],
       flattened: [['N', 0, 0, 0], ['H', 1.00, 0, -0.10], ['H', -0.50, 0.87, -0.10], ['H', -0.50, -0.87, -0.10]],
@@ -209,7 +209,7 @@ export const MOLECULES = {
   }),
   CH4: molecule({
     formula: 'CH₄', name: 'Methane', blurb: 'tetrahedral, no lone pairs',
-    species: { C: [12.011, 'C.pz-rrkjus.UPF'], H: [1.008, 'H.pz-vbc.UPF'] },
+    species: { C: [12.011, 'C.pz-n-rrkjus_psl.1.0.0.UPF'], H: [1.008, 'H.pz-rrkjus_psl.1.0.0.UPF'] },
     starts: {
       distorted: [['C', 0, 0, 0], ['H', 0.70, 0.70, 0.70], ['H', -0.60, -0.60, 0.60], ['H', -0.65, 0.65, -0.65], ['H', 0.62, -0.62, -0.62]],
       squashed: [['C', 0, 0, 0], ['H', 0.75, 0.75, 0.62], ['H', -0.75, -0.75, 0.62], ['H', -0.75, 0.75, -0.62], ['H', 0.75, -0.75, -0.62]],

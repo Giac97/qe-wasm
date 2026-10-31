@@ -28,7 +28,7 @@ export default {
     { id: 'delta', label: 'Displacement δ', min: 0.005, max: 0.04, step: 0.005, value: 0.01, unit: 'Å' },
   ],
   template: (v, sys) => (isMolecule(sys)
-    ? moleculeDeck(sys, START[sys.id], { calc: 'relax', ecut: 25, conv: '1.0d-10', control: ['forc_conv_thr = 1.0d-4'] })
+    ? moleculeDeck(sys, START[sys.id], { calc: 'relax', ecut: 30, conv: '1.0d-10', control: ['forc_conv_thr = 1.0d-4'] })
     : crystalInput(sys)),
   Guide: () => (
     <>
@@ -78,7 +78,7 @@ export default {
       for (const sign of [+1, -1]) {
         const pos = eq.map((p, i) => (i === atom ? { ...p, [['x', 'y', 'z'][axis]]: p[['x', 'y', 'z'][axis]] + sign * delta } : p));
         const input = isMolecule(sys)
-          ? moleculeDeck(sys, pos, { ecut: 25, conv: '1.0d-10' })
+          ? moleculeDeck(sys, pos, { ecut: 30, conv: '1.0d-10' })
           : crystalInput(sys, pos);
         ctx.progress(step++, total, `atom ${atom + 1} ${'xyz'[axis]} ${sign > 0 ? '+' : '−'}${delta} Å`);
         const [r] = await ctx.run([{ label: `${eq[atom].s}${atom + 1} ${'xyz'[axis]}${sign > 0 ? '+' : '−'}`, input }]);

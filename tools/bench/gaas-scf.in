@@ -8,8 +8,8 @@
   conv_thr = 1.0d-10
 /
 ATOMIC_SPECIES
-  Ga  69.723  Ga.pz-bhs.UPF
-  As  74.922  As.pz-bhs.UPF
+  Ga  69.723  Ga.pz-dnl-rrkjus_psl.1.0.0.UPF
+  As  74.922  As.pz-n-rrkjus_psl.1.0.0.UPF
 ATOMIC_POSITIONS (alat)
   Ga  0.00  0.00  0.00
   As  0.25  0.25  0.25

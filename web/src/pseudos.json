@@ -25,75 +25,75 @@
  },
  {
   "element": "Al",
-  "file": "Al.pz-vbc.UPF",
-  "functional": "LDA",
+  "file": "Al.pz-n-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
   "type": "NC",
   "zValence": 3.0,
   "cutoffs": {
    "low": {
-    "wfc": 14,
-    "rho": 56
+    "wfc": 18,
+    "rho": 72
    },
    "normal": {
-    "wfc": 20,
-    "rho": 80
-   },
-   "high": {
-    "wfc": 30,
-    "rho": 120
-   }
-  },
-  "kind": "LDA · norm-conserving",
-  "note": "von Barth–Car",
-  "size": 30963
- },
- {
-  "element": "As",
-  "file": "As.pz-bhs.UPF",
-  "functional": "LDA",
-  "type": "NC",
-  "zValence": 5.0,
-  "cutoffs": {
-   "low": {
-    "wfc": 16,
-    "rho": 64
-   },
-   "normal": {
-    "wfc": 20,
-    "rho": 80
-   },
-   "high": {
-    "wfc": 28,
-    "rho": 112
-   }
-  },
-  "kind": "LDA · norm-conserving",
-  "note": "Bachelet–Hamann–Schlüter",
-  "size": 90407
- },
- {
-  "element": "B",
-  "file": "B.pz-vbc.UPF",
-  "functional": "LDA",
-  "type": "NC",
-  "zValence": 3.0,
-  "cutoffs": {
-   "low": {
     "wfc": 25,
     "rho": 100
    },
-   "normal": {
-    "wfc": 30,
-    "rho": 120
-   },
    "high": {
-    "wfc": 40,
-    "rho": 160
+    "wfc": 35,
+    "rho": 140
    }
   },
-  "kind": "LDA · norm-conserving",
-  "note": "von Barth–Car",
-  "size": 25092
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), local d, NLCC",
+  "size": 251943
+ },
+ {
+  "element": "As",
+  "file": "As.pz-n-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 5.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 45,
+    "rho": 360
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
+  "size": 712400
+ },
+ {
+  "element": "B",
+  "file": "B.pz-n-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 3.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 35,
+    "rho": 280
+   },
+   "normal": {
+    "wfc": 45,
+    "rho": 360
+   },
+   "high": {
+    "wfc": 60,
+    "rho": 480
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
+  "size": 624728
  },
  {
   "element": "C",
@@ -121,32 +121,32 @@
  },
  {
   "element": "C",
-  "file": "C.pz-rrkjus.UPF",
+  "file": "C.pz-n-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
   "type": "US",
   "zValence": 4.0,
   "cutoffs": {
    "low": {
-    "wfc": 25,
-    "rho": 200
-   },
-   "normal": {
     "wfc": 30,
     "rho": 240
    },
-   "high": {
+   "normal": {
     "wfc": 40,
     "rho": 320
+   },
+   "high": {
+    "wfc": 55,
+    "rho": 440
    }
   },
   "kind": "LDA · ultrasoft",
-  "note": "RRKJ ultrasoft",
-  "size": 598850
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
+  "size": 632915
  },
  {
   "element": "C",
-  "file": "C.pz-vbc.UPF",
-  "functional": "LDA",
+  "file": "C.pz-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
   "type": "NC",
   "zValence": 4.0,
   "cutoffs": {
@@ -155,21 +155,21 @@
     "rho": 240
    },
    "normal": {
-    "wfc": 90,
-    "rho": 360
+    "wfc": 80,
+    "rho": 320
    },
    "high": {
-    "wfc": 120,
-    "rho": 480
+    "wfc": 110,
+    "rho": 440
    }
   },
-  "kind": "LDA · norm-conserving",
-  "note": "von Barth–Car; hard: first-row element",
-  "size": 41519
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving and hard: first-row element",
+  "size": 185693
  },
  {
   "element": "Cu",
-  "file": "Cu.pz-d-rrkjus.UPF",
+  "file": "Cu.pz-dn-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
   "type": "US",
   "zValence": 11.0,
@@ -179,209 +179,209 @@
     "rho": 200
    },
    "normal": {
-    "wfc": 30,
-    "rho": 240
-   },
-   "high": {
     "wfc": 40,
     "rho": 320
+   },
+   "high": {
+    "wfc": 60,
+    "rho": 480
    }
   },
   "kind": "LDA · ultrasoft",
-  "note": "RRKJ ultrasoft, 3d in valence",
-  "size": 286292
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, 3d in the valence",
+  "size": 1411337
  },
  {
   "element": "Fe",
-  "file": "Fe.pz-nd-rrkjus.UPF",
+  "file": "Fe.pz-n-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
   "type": "US",
   "zValence": 8.0,
   "cutoffs": {
    "low": {
-    "wfc": 25,
-    "rho": 200
+    "wfc": 35,
+    "rho": 280
    },
    "normal": {
-    "wfc": 30,
-    "rho": 240
+    "wfc": 45,
+    "rho": 360
    },
    "high": {
-    "wfc": 40,
-    "rho": 320
+    "wfc": 60,
+    "rho": 480
    }
   },
   "kind": "LDA · ultrasoft",
-  "note": "RRKJ ultrasoft, 3d in valence",
-  "size": 694179
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, 3d in the valence",
+  "size": 1401958
  },
  {
   "element": "Ga",
-  "file": "Ga.pz-bhs.UPF",
-  "functional": "LDA",
-  "type": "NC",
-  "zValence": 3.0,
-  "cutoffs": {
-   "low": {
-    "wfc": 16,
-    "rho": 64
-   },
-   "normal": {
-    "wfc": 20,
-    "rho": 80
-   },
-   "high": {
-    "wfc": 28,
-    "rho": 112
-   }
-  },
-  "kind": "LDA · norm-conserving",
-  "note": "Bachelet–Hamann–Schlüter, no semicore d",
-  "size": 90693
- },
- {
-  "element": "Ge",
-  "file": "Ge.pz-bhs.UPF",
-  "functional": "LDA",
-  "type": "NC",
-  "zValence": 4.0,
-  "cutoffs": {
-   "low": {
-    "wfc": 16,
-    "rho": 64
-   },
-   "normal": {
-    "wfc": 20,
-    "rho": 80
-   },
-   "high": {
-    "wfc": 28,
-    "rho": 112
-   }
-  },
-  "kind": "LDA · norm-conserving",
-  "note": "Bachelet–Hamann–Schlüter, no semicore d",
-  "size": 51174
- },
- {
-  "element": "H",
-  "file": "H.pz-vbc.UPF",
-  "functional": "LDA",
-  "type": "NC",
-  "zValence": 1.0,
-  "cutoffs": {
-   "low": {
-    "wfc": 20,
-    "rho": 80
-   },
-   "normal": {
-    "wfc": 25,
-    "rho": 100
-   },
-   "high": {
-    "wfc": 35,
-    "rho": 140
-   }
-  },
-  "kind": "LDA · norm-conserving",
-  "note": "von Barth–Car",
-  "size": 15461
- },
- {
-  "element": "Mg",
-  "file": "Mg.pz-n-vbc.UPF",
-  "functional": "LDA",
-  "type": "NC",
-  "zValence": 2.0,
-  "cutoffs": {
-   "low": {
-    "wfc": 20,
-    "rho": 80
-   },
-   "normal": {
-    "wfc": 25,
-    "rho": 100
-   },
-   "high": {
-    "wfc": 35,
-    "rho": 140
-   }
-  },
-  "kind": "LDA · norm-conserving",
-  "note": "von Barth–Car, nonlinear core correction",
-  "size": 34575
- },
- {
-  "element": "N",
-  "file": "N.pz-rrkjus.UPF",
+  "file": "Ga.pz-dnl-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
   "type": "US",
-  "zValence": 5.0,
+  "zValence": 13.0,
   "cutoffs": {
    "low": {
-    "wfc": 25,
-    "rho": 200
-   },
-   "normal": {
     "wfc": 30,
     "rho": 240
    },
+   "normal": {
+    "wfc": 35,
+    "rho": 280
+   },
    "high": {
-    "wfc": 40,
-    "rho": 320
+    "wfc": 50,
+    "rho": 400
    }
   },
   "kind": "LDA · ultrasoft",
-  "note": "RRKJ ultrasoft",
-  "size": 530135
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, 3d in the valence",
+  "size": 1418343
  },
  {
-  "element": "Ni",
-  "file": "Ni.pz-nd-rrkjus.UPF",
+  "element": "Ge",
+  "file": "Ge.pz-n-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 20,
+    "rho": 160
+   },
+   "normal": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "high": {
+    "wfc": 35,
+    "rho": 280
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, no semicore d",
+  "size": 711248
+ },
+ {
+  "element": "H",
+  "file": "H.pz-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 1.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "normal": {
+    "wfc": 40,
+    "rho": 320
+   },
+   "high": {
+    "wfc": 55,
+    "rho": 440
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
+  "size": 229611
+ },
+ {
+  "element": "Mg",
+  "file": "Mg.pz-spnl-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
   "type": "US",
   "zValence": 10.0,
   "cutoffs": {
    "low": {
-    "wfc": 25,
-    "rho": 200
-   },
-   "normal": {
     "wfc": 30,
     "rho": 240
    },
-   "high": {
+   "normal": {
     "wfc": 40,
     "rho": 320
+   },
+   "high": {
+    "wfc": 55,
+    "rho": 440
    }
   },
   "kind": "LDA · ultrasoft",
-  "note": "RRKJ ultrasoft, 3d in valence",
-  "size": 875826
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, 2s2p semicore",
+  "size": 693418
+ },
+ {
+  "element": "N",
+  "file": "N.pz-n-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 5.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "normal": {
+    "wfc": 40,
+    "rho": 320
+   },
+   "high": {
+    "wfc": 55,
+    "rho": 440
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
+  "size": 639923
+ },
+ {
+  "element": "Ni",
+  "file": "Ni.pz-n-rrkjus_psl.1.0.0.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 10.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "normal": {
+    "wfc": 40,
+    "rho": 320
+   },
+   "high": {
+    "wfc": 60,
+    "rho": 480
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, 3d in the valence",
+  "size": 1406658
  },
  {
   "element": "O",
-  "file": "O.pz-rrkjus.UPF",
+  "file": "O.pz-n-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
   "type": "US",
   "zValence": 6.0,
   "cutoffs": {
    "low": {
-    "wfc": 25,
-    "rho": 200
+    "wfc": 35,
+    "rho": 280
    },
    "normal": {
-    "wfc": 30,
-    "rho": 240
+    "wfc": 45,
+    "rho": 360
    },
    "high": {
-    "wfc": 40,
-    "rho": 320
+    "wfc": 60,
+    "rho": 480
    }
   },
   "kind": "LDA · ultrasoft",
-  "note": "RRKJ ultrasoft",
-  "size": 535551
+  "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
+  "size": 645755
  },
  {
   "element": "Si",
@@ -409,26 +409,26 @@
  },
  {
   "element": "Si",
-  "file": "Si.pz-vbc.UPF",
-  "functional": "LDA",
+  "file": "Si.pz-n-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
   "type": "NC",
   "zValence": 4.0,
   "cutoffs": {
    "low": {
-    "wfc": 16,
-    "rho": 64
+    "wfc": 20,
+    "rho": 80
    },
    "normal": {
-    "wfc": 28,
-    "rho": 112
+    "wfc": 30,
+    "rho": 120
    },
    "high": {
     "wfc": 40,
     "rho": 160
    }
   },
-  "kind": "LDA · norm-conserving",
-  "note": "von Barth–Car",
-  "size": 74552
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), local d, NLCC",
+  "size": 253257
  }
 ]

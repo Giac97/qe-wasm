@@ -21,7 +21,7 @@ export default {
   systems: ['H2O', 'NH3', 'CH4'],
   controls: (mol) => [
     { id: 'start', label: 'Starting geometry', type: 'select', options: startNames(mol), value: 0 },
-    { id: 'ecut', label: 'Plane-wave cutoff', min: 20, max: 40, step: 5, value: 25, unit: 'Ry (ρ: 8×)' },
+    { id: 'ecut', label: 'Plane-wave cutoff', min: 30, max: 60, step: 5, value: 40, unit: 'Ry (ρ: 8×)' },   // H₂O: O–H within 0.003 Å of the 60 Ry value
   ],
   template: (v, mol) => moleculeInput(mol, { ecut: v.ecut, start: startNames(mol)[v.start] }),
   structureFromRun: true,

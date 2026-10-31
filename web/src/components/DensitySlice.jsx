@@ -15,7 +15,7 @@ const ramp = (t) => {
  * Electron density on a plane through the crystal, as a colour map with the atoms in the plane.
  * cube: from readCube (bohr); plane: {origin, u, v} in bohr (u, v span the shown rectangle); atoms: [{s, pos (bohr)}] in the cell.
  */
-export function DensitySlice({ cube, plane, atoms, cell, title }) {
+export function DensitySlice({ cube, plane, atoms, cell, title, heading = 'Valence electron density', extra = null }) {
   const canvas = useRef(null);
   const [log, setLog] = useState(false);
   const W = 460, H = Math.round(W * Math.hypot(...plane.v) / Math.hypot(...plane.u));
@@ -65,8 +65,9 @@ export function DensitySlice({ cube, plane, atoms, cell, title }) {
   return (
     <div class="card">
       <div class="card-head">
-        <h3>Valence electron density</h3>
+        <h3>{heading}</h3>
         <span class="hint">{title}</span>
+        {extra}
         <div class="view-toggle" style={{ marginLeft: 'auto' }}>
           <button class={!log ? 'on' : ''} onClick={() => setLog(false)}>linear</button>
           <button class={log ? 'on' : ''} onClick={() => setLog(true)}>log</button>

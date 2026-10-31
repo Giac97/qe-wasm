@@ -11,8 +11,8 @@ import { Tiles, fmt } from './common.jsx';
 const GRIDS = {
   Si: [8, 10, 12, 14, 16, 20, 24, 28, 32, 40],
   C: [30, 40, 50, 60, 70, 80, 90, 100, 120],
-  Al: [6, 8, 10, 12, 14, 16, 20, 24, 30],
-  Cu: [15, 20, 25, 30, 35, 40, 50, 60],
+  Al: [8, 10, 12, 14, 16, 20, 25, 30, 40],
+  Cu: [20, 25, 30, 35, 40, 50, 60, 70, 80],
 };
 
 /** First cutoff from which every larger cutoff stays within `tol` of the reference (last point). */

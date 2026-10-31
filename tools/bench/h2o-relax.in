@@ -10,8 +10,8 @@
 &ions
 /
 ATOMIC_SPECIES
-  O  15.999  O.pz-rrkjus.UPF
-  H   1.008  H.pz-vbc.UPF
+  O  15.999  O.pz-n-rrkjus_psl.1.0.0.UPF
+  H   1.008  H.pz-rrkjus_psl.1.0.0.UPF
 ATOMIC_POSITIONS (bohr)
   O   0.000  0.000  0.000
   H   1.900  1.300  0.000

@@ -11,7 +11,7 @@ test('default state: diamond Si, LDA, experimental lattice constant', () => {
   const g = gen({});
   assert.deepEqual(g.errors, []);
   assert.match(g.input, /celldm\(1\) = 10\.26/);       // 5.431 Å
-  assert.match(g.input, /Si\.pz-vbc\.UPF/);
+  assert.match(g.input, /Si\.pz-n-tm_pwlab\.1\.0\.UPF/);
   assert.equal(g.meta.metal, false);
   assert.match(g.input, /K_POINTS automatic\n {2}\d+ \d+ \d+ {2}1 1 1/);
 });
@@ -71,4 +71,21 @@ test('metal guess: elements and intermetallics are metals, compounds with non-me
   assert.equal(metal('zincblende', ['Ga', 'As']), false);
   assert.equal(metal('diamond', ['Si']), false);
   assert.equal(metal('cscl', ['Cu', 'Zn']), true);
+});
+
+test('visualisation adds a pp.x step; an orbital above the occupied ones adds bands', async () => {
+  const { stepsFor, VIZ } = await import('../src/sandbox/builder.js');
+  const cat = catalogue(null);
+  const homo = generate({ ...DEFAULT_STATE, viz: 'orbital' }, cat);
+  const st = stepsFor(homo).steps;
+  assert.equal(st.length, 2);
+  assert.equal(st[1].program, 'pp');
+  assert.match(st[1].input, /plot_num = 7\s+kpoint = 1, kband = 4/);   // Si diamond: 8 electrons → band 4
+  assert.doesNotMatch(homo.input, /nbnd/);
+  const lumo = generate({ ...DEFAULT_STATE, viz: 'orbital', vizBand: 5 }, cat);
+  assert.match(lumo.input, /nbnd = 6/);
+  assert.match(stepsFor(generate({ ...DEFAULT_STATE, viz: 'density' }, cat)).steps[1].input, /plot_num = 0/);
+  assert.equal(stepsFor(generate({ ...DEFAULT_STATE, viz: 'density', task: 'bands' }, cat)).steps.length, 3);   // bands: no pp step
+  assert.ok(generate({ ...DEFAULT_STATE, viz: 'spin' }, cat).warnings.some((w) => /magnetism/.test(w)));
+  assert.equal(VIZ.spin.plot, 6);
 });

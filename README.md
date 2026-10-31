@@ -41,7 +41,7 @@ Twelve guided lessons in four groups, plus a sandbox. Most lessons offer several
 | | **Tools** | | |
 | ⚙ | Pseudopotential generator | H … Pu | any element from one of 308 [pslibrary](https://github.com/dalcorso/pslibrary) 1.0.0 recipes (US/PAW, LDA/PBE/PBEsol); edit radii, energies, local potential, core correction or the raw `ld1.x` input; orbitals, log-derivatives, suggested cutoffs; download the `.UPF` or use it in the sandbox |
 | | **Free play** | | |
-| ∞ | Sandbox | anything | **Guided**: crystal prototypes, molecules or imported XYZ/POSCAR/CIF; scf, relax, vc-relax, bands+DOS, EOS; accuracy presets; a cost estimate that blocks jobs too heavy for a browser. **Expert**: any `pw.x` input. Pseudo Finder over the bundled LDA set, an on-demand SSSP PBE mirror (68 elements), or your own `.UPF` files |
+| ∞ | Sandbox | anything | **Guided**: crystal prototypes, molecules or imported XYZ/POSCAR/CIF; scf, relax, vc-relax, bands+DOS, EOS; accuracy presets; a cost estimate that blocks jobs too heavy for a browser; `pp.x` pictures of the density, any orbital |ψ|² or the spin density (3D surface + a cut in three orientations). **Expert**: any `pw.x` input. Pseudo Finder over the bundled LDA set, an on-demand SSSP PBE mirror (68 elements), or your own `.UPF` files |
 
 Every input is visible and editable: multi-step tasks (scf → nscf → projwfc → bands, ld1 → pw) show one tab per step.
 Lessons are small, self-contained modules in `web/src/lessons/`: a `template(values)` that writes the input,
@@ -148,5 +148,6 @@ so it needs a browser with WebAssembly SIMD: Chrome/Edge 91+, Firefox 89+, Safar
 GPL-3.0-or-later (see `LICENSE`). Plane-Wave Lab ships a WebAssembly build of Quantum ESPRESSO (GPL-2.0-or-later), so
 anyone hosting `web/dist` must also offer the corresponding source: this repository (patches, shims, build scripts, app) and
 the QE commit it was built from (`src/qe/.qe-commit`). Build with `VITE_SOURCE_URL=https://… make web` so the app links to it.
-Pseudopotentials keep their own licences; see `docs/PSEUDO-LICENSES.md`.
+Pseudopotentials keep their own licences; see `docs/PSEUDO-LICENSES.md`. The bundled LDA set is generated here: pslibrary
+1.0.0 recipes (GPL-2.0-or-later) and three of the project's own norm-conserving recipes (GPL-3.0-or-later).
 

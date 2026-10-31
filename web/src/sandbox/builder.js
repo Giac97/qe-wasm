@@ -19,17 +19,36 @@ export const DEFAULT_STATE = {
   electrons: 'auto', smearing: 'mv', degauss: 0.02, magnetism: false,
   accuracy: 'normal',               // fast | normal | accurate
   conv: 1e-8, beta: 0.5, nbnd: null,
+  viz: 'off',                       // off | density | orbital | spin: a pp.x step after scf / relax
+  vizBand: null,                    // orbital: band index (null = highest occupied)
 };
+
+/** What pp.x can draw after the run (plot_num of pp.x). */
+export const VIZ = {
+  density: { label: 'Valence density', plot: 0, help: 'ρ(r) of the valence electrons (pp.x plot_num = 0)' },
+  orbital: { label: 'Orbital |ψ|²', plot: 7, help: '|ψ|² of one band at the first k-point (pp.x plot_num = 7)' },
+  spin: { label: 'Spin density', plot: 6, help: 'ρ↑ − ρ↓ (pp.x plot_num = 6); needs magnetism', magnetic: true },
+};
+
+/** pp.x input for a visualisation: the quantity on the FFT grid, written as a cube file. */
+export function ppInput(viz, band) {
+  const v = VIZ[viz];
+  const extra = viz === 'orbital' ? `\n  kpoint = 1, kband = ${band}` : '';
+  return `&inputpp\n  plot_num = ${v.plot}${extra}\n/\n&plot\n  iflag = 3, output_format = 6, fileout = 'viz.cube'\n/\n`;
+}
 
 // ------------------------------------------------------------- pseudopotentials
 
 /** {LDA: {El: entry}, PBE: {El: entry}} from the bundled set and (optionally) the mirrored library index. */
 export function catalogue(library) {
   const cat = { LDA: {}, PBE: {} };
-  // bundled LDA: when an element has several files, take the cheapest (lowest recommended ecutwfc)
+  // bundled LDA: when an element has several files, take the cheapest — the smaller density grid (ecutrho), then the
+  // smaller ecutwfc (a norm-conserving file at 30/120 Ry beats an ultrasoft one at 30/240)
+  const cost = (c) => [c.normal.rho, c.normal.wfc];
   for (const p of bundled) {
     const prev = cat.LDA[p.element];
-    if (!prev || p.cutoffs.normal.wfc < prev.cut.normal.wfc) cat.LDA[p.element] = { file: p.file, type: p.type, zValence: p.zValence, cut: p.cutoffs };
+    const [r1, w1] = cost(p.cutoffs), [r0, w0] = prev ? cost(prev.cut) : [Infinity, Infinity];
+    if (r1 < r0 || (r1 === r0 && w1 < w0)) cat.LDA[p.element] = { file: p.file, type: p.type, zValence: p.zValence, cut: p.cutoffs };
   }
   for (const s of library?.sets || [])
     for (const e of s.entries) {
@@ -206,7 +225,12 @@ export function generate(st, cat) {
   }
   system.push(`nat = ${S.atoms.length}, ntyp = ${elements.length}`);
   system.push(`ecutwfc = ${wfc}` + (rho > 4 * wfc ? `, ecutrho = ${rho}` : ''));
-  if (st.nbnd) system.push(`nbnd = ${st.nbnd}`);
+  // an orbital above the highest occupied band needs that many bands in the run
+  const nocc = Math.round(nelec / 2);
+  const vizBand = st.viz === 'orbital' ? Math.max(1, st.vizBand || nocc) : null;
+  const nbnd = Math.max(st.nbnd || 0, vizBand && vizBand > nocc ? vizBand + 1 : 0) || null;
+  if (nbnd) system.push(`nbnd = ${nbnd}`);
+  if (st.viz === 'spin' && !magnetic) warnings.push('The spin density needs magnetism: switch it on in 3 · Electrons.');
   if (metal || magnetic) system.push(`occupations = 'smearing', smearing = '${st.smearing}', degauss = ${metal ? st.degauss : 0.01}`);
   if (magnetic) {
     system.push('nspin = 2');
@@ -231,7 +255,7 @@ ${S.periodic ? `K_POINTS automatic\n  ${kpts.join(' ')}  ${shift} ${shift} ${S.t
   const nbndAuto = Math.round(nelec / 2) + 4;
   return {
     input: withHeader(body, st), task, errors, warnings, structure: S, state: st,
-    meta: { nelec, metal, magnetic, wfc, rho, kpts, nat: S.atoms.length, elements, aNote: S.aNote, a: S.a, bandsPath, nbndAuto, ibrav: S.kind === 'proto' ? S.proto.ibrav : 0,
+    meta: { nelec, nocc, vizBand, metal, magnetic, wfc, rho, kpts, nat: S.atoms.length, elements, aNote: S.aNote, a: S.a, bandsPath, nbndAuto, ibrav: S.kind === 'proto' ? S.proto.ibrav : 0,
       nAug: S.atoms.filter((a) => table[elementOf(a.s)].type !== 'NC').length, gga: st.functional === 'PBE' },
   };
 }
@@ -263,6 +287,11 @@ export function stepsFor(gen) {
         return { label: `a × ${f.toFixed(3)}`, input: t };
       }),
     };
+  }
+  const viz = gen.state?.viz;
+  if (viz && viz !== 'off' && VIZ[viz] && ['scf', 'relax', 'vc-relax'].includes(task)) {
+    const label = viz === 'orbital' ? `|ψ|² band ${meta.vizBand}` : VIZ[viz].label.toLowerCase();
+    return { steps: [{ label: task, input }, { label, program: 'pp', input: ppInput(viz, meta.vizBand) }], viz };
   }
   return { steps: [{ label: task, input }] };
 }

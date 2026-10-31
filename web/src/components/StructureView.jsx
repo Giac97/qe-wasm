@@ -41,11 +41,13 @@ const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyV
  * three.js view of a structure. `density` (a cube from pp.x, optional) adds an isosurface with an isovalue slider,
  * repeated like the atoms.
  */
-export function StructureView({ structure, repeat = [2, 2, 2], showCell = true, density = null }) {
+export function StructureView({ structure, repeat = [2, 2, 2], showCell = true, density = null, isoStart = 0.6 }) {
   const host = useRef(null);
   const ctx = useRef(null);
   const [hover, setHover] = useState(null);
-  const [isoFrac, setIsoFrac] = useState(0.6);
+  const [isoFrac, setIsoFrac] = useState(isoStart);
+  // new data starts from its own isovalue (orbitals need a lower one than valence densities)
+  useEffect(() => setIsoFrac(isoStart), [density, isoStart]);
   const dmax = density ? density.data.reduce((m, x) => Math.max(m, x), 0) : 0;
 
   // one-time three.js setup
@@ -176,14 +178,16 @@ export function StructureView({ structure, repeat = [2, 2, 2], showCell = true, 
     const c = ctx.current;
     if (!c) return;
     for (const o of [...c.surface.children]) { c.surface.remove(o); o.geometry?.dispose(); o.material?.dispose(); }
-    if (!density || !structure?.periodic) return;
+    if (!density || !structure) return;
     const tri = isosurface(density, isoFrac * dmax);
     if (!tri.length) return;
     for (let i = 0; i < tri.length; i++) tri[i] *= BOHR;
     // the surface spans pp.x's cell, while the atoms are drawn where the input puts them (not wrapped into a cell):
     // move every triangle by lattice vectors into the cell-sized box centred on the atoms
-    const inv = new THREE.Matrix3().set(...[0, 1, 2].flatMap((r) => structure.cell.map((v) => v[r]))).invert();
-    const [A, B, C] = structure.cell.map((v) => new THREE.Vector3(...v));
+    // molecules: the cube's box is the cell (drawn once, not repeated)
+    const cellA = structure.periodic && structure.cell ? structure.cell : density.cell.map((v) => v.map((x) => x * BOHR));
+    const inv = new THREE.Matrix3().set(...[0, 1, 2].flatMap((r) => cellA.map((v) => v[r]))).invert();
+    const [A, B, C] = cellA.map((v) => new THREE.Vector3(...v));
     const home = structure.atoms.reduce((v, a) => v.add(new THREE.Vector3(a.x, a.y, a.z)), new THREE.Vector3())
       .multiplyScalar(1 / structure.atoms.length).applyMatrix3(inv).subScalar(0.5);
     const cen = new THREE.Vector3(), f = new THREE.Vector3(), shift = new THREE.Vector3();
@@ -200,7 +204,7 @@ export function StructureView({ structure, repeat = [2, 2, 2], showCell = true, 
     const mat = new THREE.MeshStandardMaterial({ color: cssVar('--cyan') || '#38bdf8', transparent: true, opacity: 0.55, roughness: 0.4, side: THREE.DoubleSide, depthWrite: false });
     const r = structure.periodic ? repeat : [1, 1, 1];
     const mesh = new THREE.InstancedMesh(g, mat, r[0] * r[1] * r[2]);
-    const [a, b, cc] = structure.cell;
+    const [a, b, cc] = cellA;
     const m4 = new THREE.Matrix4();
     let n = 0;
     for (let i = 0; i < r[0]; i++) for (let j = 0; j < r[1]; j++) for (let k = 0; k < r[2]; k++) {

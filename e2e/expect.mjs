@@ -13,13 +13,14 @@ export const EXPECT = {
 
   'cutoff/Si': { ...budget, 'Energy converged at': [20, 32] },
   'cutoff/C': { ...budget, 'Energy converged at': [80, 100] },
-  'cutoff/Al': { ...budget, 'Energy converged at': [16, 24] },
-  'cutoff/Cu': { ...budget, 'Energy converged at': [20, 30] },
+  // 2026-10-31 licence-clean set: own NC Al converges at 25 Ry, pslibrary US Cu at 60 Ry (native: tools/validate-lda-set.py)
+  'cutoff/Al': { ...budget, 'Energy converged at': [20, 30] },
+  'cutoff/Cu': { ...budget, 'Energy converged at': [50, 70] },
 
   'eos/Si': { ...budget, 'Lattice constant a₀': [5.36, 5.44], 'Bulk modulus B₀': [85, 115] },
   'eos/C': { ...budget, 'Lattice constant a₀': [3.50, 3.57], 'Bulk modulus B₀': [420, 500] },
   'eos/Ge': { ...budget, 'Lattice constant a₀': [5.55, 5.67], 'Bulk modulus B₀': [60, 85] },
-  'eos/GaAs': { ...budget, 'Lattice constant a₀': [5.50, 5.62], 'Bulk modulus B₀': [65, 90] },
+  'eos/GaAs': { secs: [0, 70], 'Lattice constant a₀': [5.55, 5.65], 'Bulk modulus B₀': [65, 90] },   // US Ga with 3d: native a₀ 5.609 Å
   'eos/Al': { ...budget, 'Lattice constant a₀': [3.92, 4.05], 'Bulk modulus B₀': [65, 95] },
   'eos/Cu': { ...budget, 'Lattice constant a₀': [3.50, 3.62], 'Bulk modulus B₀': [140, 200] },
   'eos/MgO': { ...budget, 'Lattice constant a₀': [4.13, 4.25], 'Bulk modulus B₀': [140, 190] },
@@ -36,15 +37,18 @@ export const EXPECT = {
 
   // the gap label itself encodes direct vs indirect: a wrong type makes the tile missing → fail
   'bands/Si': { ...bandsBudget, 'Indirect gap': [0.40, 0.65], 'Electrons in valence bands': [7.95, 8.05] },
-  'bands/Ge': { ...bandsBudget, 'Indirect gap': [0.20, 0.55], 'Electrons in valence bands': [7.95, 8.05] },
-  'bands/GaAs': { ...bandsBudget, 'Direct gap': [0.70, 1.10], 'Electrons in valence bands': [7.95, 8.05] },
+  // LDA closes the Ge gap at Γ (the old, cruder pseudopotential gave an indirect 0.4 eV)
+  'bands/Ge': { ...bandsBudget, 'Direct gap': [0, 0.2], 'Electrons in valence bands': [7.95, 8.05] },
+  // Ga 3d in the valence: 18 valence electrons; LDA gap at the experimental a ≈ 0.3 eV (old Ga without d: 0.9 eV)
+  'bands/GaAs': { secs: [0, 70], 'Direct gap': [0.15, 0.6], 'Electrons in valence bands': [17.95, 18.05] },
   'bands/C': { ...bandsBudget, 'Indirect gap': [3.80, 4.30], 'Electrons in valence bands': [7.95, 8.05] },
   // free-electron DOS at E_F for Al: 3 n / (2 E_F) ≈ 0.39 states/eV/cell
   'bands/Al': { ...bandsBudget, 'Occupied bandwidth': [10.5, 11.6], 'Electrons below E_F': [2.95, 3.05], 'DOS at E_F': [0.25, 0.55] },
 
   // k-points: insulators converge by 3³–4³, metals need ≥ 8³ (Al erratic, Cu slow)
   ...Object.fromEntries(['Si', 'C', 'MgO'].flatMap((i) => ['Al', 'Cu'].map((m) => [`kpoints/${i}+${m}`, {
-    secs: [0, 60], [`${i}: 1 mRy/atom at`]: [2, 4], [`${m}: 1 mRy/atom at`]: m === 'Al' ? [8, 16] : [10, 16],
+    // ultrasoft Cu and semicore Mg (licence-clean set) make the Cu and MgO pairs slower
+    secs: [0, m === 'Cu' ? (i === 'MgO' ? 90 : 75) : 60], [`${i}: 1 mRy/atom at`]: [2, 4], [`${m}: 1 mRy/atom at`]: m === 'Al' ? [8, 16] : [10, 16],
   }]))),
 
   'relax/H2O': { ...budget, 'O–H bond': [0.95, 1.00], 'H–O–H angle': [102, 108] },
@@ -58,7 +62,8 @@ export const EXPECT = {
   'magnetism/O2': { ...budget, 'E(singlet) − E(triplet)': [0.6, 1.2] },
   'md/H2O': { secs: [0, 40], 'Conserved-energy drift': [0, 30] },
   'md/CO': { secs: [0, 40], 'Conserved-energy drift': [0, 30], 'Frequency from MD': [1700, 2600] },
-  'vibrations/H2O': { secs: [0, 60], Vibrations: [1350, 1650], 'Highest frequency': [100, 120] },
+  // 30 Ry with the ultrasoft H/O of the licence-clean set (1529/3653/3763 cm⁻¹)
+  'vibrations/H2O': { secs: [0, 90], Vibrations: [1350, 1650], 'Highest frequency': [100, 120] },
   'vibrations/CO': { ...budget, Vibrations: [1950, 2350] },
   'vibrations/Si': { ...budget, 'Optical phonon at Γ': [450, 560] },
   'vibrations/C': { secs: [0, 45], 'Optical phonon at Γ': [1150, 1400] },   // 6 runs at the converged 90 Ry

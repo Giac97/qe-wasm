@@ -26,7 +26,7 @@ SCF = """&control
   conv_thr = 1e-10
 /
 ATOMIC_SPECIES
-  Si 28.086 Si.pz-vbc.UPF
+  Si 28.086 Si.pz-n-tm_pwlab.1.0.UPF
 ATOMIC_POSITIONS alat
   Si 0.00 0.00 0.00
   Si 0.25 0.25 0.25

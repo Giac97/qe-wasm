@@ -655,7 +655,7 @@ export function App() {
                 </div>
                 {showBz
                   ? <BZView cell={bz.cell} ibrav={bz.ibrav} ca={bz.ca} klist={klist} path={ld.path} />
-                  : <StructureView structure={structure} repeat={repeat ? [2, 2, 2] : [1, 1, 1]} density={ld.density || null} />}
+                  : <StructureView structure={structure} repeat={repeat ? [2, 2, 2] : [1, 1, 1]} density={ld.density || null} isoStart={ld.isoStart || 0.6} />}
                 {showBz && <div class="bz-legend"><span class="lg-hs" />high-symmetry points <span class="lg-k" />irreducible k (size ∝ weight){ld.path && <><span class="lg-path" />band path</>}</div>}
                 {!showBz && traj.length > 1 && (
                   <div class="traj">

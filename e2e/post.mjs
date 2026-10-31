@@ -69,9 +69,9 @@ await page.click('.tabs button:has-text("Input")');
 const text = await page.$eval('.cm-content', (el) => el.cmTile.view.state.doc.toString());
 await page.click('.cm-content');
 await page.keyboard.press('Control+a');
-await page.keyboard.insertText(text.replace(/Si\.pz-vbc\.UPF/, 'Si.lab.UPF'));
+await page.keyboard.insertText(text.replace(/Si\.pz-n-tm_pwlab\.1\.0\.UPF/, 'Si.lab.UPF'));
 err = await run();
-check(/Si\.pz-vbc\.UPF/.test(text) && !err, `sandbox runs with the generated Si.lab.UPF ${err || ''}`);
+check(/Si\.pz-n-tm_pwlab\.1\.0\.UPF/.test(text) && !err, `sandbox runs with the generated Si.lab.UPF ${err || ''}`);
 
 // 5. pseudopotential generator: Fe PAW recipe (PBE), widen one radius, generate, check the file and the plots
 await page.goto(url + '#ppgen');
@@ -91,6 +91,34 @@ check(/\.UPF$/.test(dl.suggestedFilename()), `download offered: ${dl.suggestedFi
 const chLegend = await page.$$eval('.card:has(h3:has-text("Charges")) .u-legend .u-label', (ls) => ls.map((l) => l.textContent));
 check(chLegend.some((l) => /partial core/.test(l)) && chLegend.some((l) => /AE core/.test(l)), `ppgen Fe charges: ${chLegend.join(', ')}`);
 await page.screenshot({ path: out + 'post-ppgen.png' });
+
+// 6. guided sandbox visualisation: H₂O highest occupied orbital, then the Si valence density
+await page.goto(url + '#sandbox');
+await page.waitForSelector('.mode-bar');
+if (await page.$('.mode-bar button.on:has-text("Expert")')) {
+  page.once('dialog', (d) => d.accept());   // "discard the edits / start a new guided build?"
+  await page.click('.mode-bar button:has-text("Guided")');
+}
+await page.waitForSelector('.gb-section');
+await page.click(`${section('1 · Structure')} button:has-text("Molecule")`);
+await page.click('.gb-proto:has-text("H₂O")');
+await page.click(`${section('2 · Task')} button:has-text("SCF")`);
+await page.click(`${section('5 · Visualise')} button:has-text("Orbital")`);
+await page.click(`${section('5 · Visualise')} button:has-text("highest occupied")`);
+await page.click('.tabs button:has-text("Input")');
+const vizTabs = await page.$$eval('.step-tab', (ts) => ts.map((t) => t.textContent));
+check(vizTabs.length === 2 && /band 4/.test(vizTabs[1]) && /pp\.x/.test(vizTabs[1]), `guided steps: ${vizTabs.join(' | ')}`);
+err = await run();
+const sliceTitle = await page.$eval('.card:has(.slice) .hint', (e) => e.textContent).catch(() => null);
+check(!err && await page.$('.iso-control') && /band 4/.test(sliceTitle || ''), `H₂O HOMO orbital: surface + slice "${sliceTitle}" ${err || ''}`);
+await page.click('.view-toggle button:text-is("ac")');
+await page.screenshot({ path: out + 'post-viz-orbital.png' });
+await page.click('.tabs button:has-text("Build")');
+await page.click(`${section('1 · Structure')} button:has-text("Crystal")`);
+await page.click('.gb-proto:has-text("diamond")');
+await page.click(`${section('5 · Visualise')} button:has-text("Valence density")`);
+err = await run();
+check(!err && await page.$('.card:has(.slice) canvas'), `Si density in the sandbox ${err || ''}`);
 
 console.log(problems.length ? 'page errors: ' + problems.join('; ') : 'no page errors');
 console.log(fails.length ? `${fails.length} FAILED` : 'post ok');

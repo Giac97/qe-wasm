@@ -1,7 +1,10 @@
+import { useState } from 'preact/hooks';
 import uPlot from 'uplot';
 import { LevelDiagram, Tiles, fmt } from './common.jsx';
 import { BandsView, analyse, projectionsOf } from './l5-bands.jsx';
 import { readCube } from '../qe/cube.js';
+import { DensitySlice } from '../components/DensitySlice.jsx';
+import { symbolOfZ } from '../qe/elements.js';
 import { Plot, axis, palette, logValues } from '../components/Plot.jsx';
 import { DEFAULT_STATE, catalogue, generate, readHeader, stepsFor } from '../sandbox/builder.js';
 import { pseudoLibrary } from '../engine/engine.js';
@@ -87,22 +90,54 @@ export default {
         ctx.set({ task: 'eos', pts: [...pts], nat: gen.meta.nat });
       }
     } else {
-      const [run] = await ctx.run([{ label: gen.task, input: ctx.input }]);
-      ctx.set({ task: gen.task, run });
+      // the task, plus a pp.x step if the builder asks for a visualisation
+      const { steps, viz } = stepsFor(gen);
+      const runs = await ctx.run(steps.map((st, k) => (k ? st : { ...st, input: ctx.input })));
+      const cube = Object.entries(runs[1]?.outputs || {}).find(([n]) => n.endsWith('.cube'));
+      // orbitals and spin densities are concentrated in small lobes: start the isosurface lower than for ρ
+      ctx.set({ task: gen.task, run: runs[0], density: cube ? readCube(cube[1]) : null, vizLabel: viz ? steps[1].label : null, isoStart: viz === 'density' ? 0.6 : 0.2 });
     }
   },
-  View: ({ data, pins }) => {
-    if (data.task === 'bands') return <BandsView data={data} system={null} pins={pins} />;
-    if (data.task === 'eos') return <EosResult data={data} />;
-    if ((data.task === 'relax' || data.task === 'vc-relax' || data.run?.trajectory.length) && data.run?.scf.length > 1) return <RelaxResult run={data.run} />;
-    return (
-      <div class="card">
-        <div class="card-head"><h3>Kohn–Sham levels</h3><span class="hint">last eigenvalue printout</span></div>
-        <LevelDiagram run={data.run} />
-      </div>
-    );
-  },
+  View: (props) => (
+    <>
+      {props.data.density && <VizSlice cube={props.data.density} label={props.data.vizLabel} />}
+      <SandboxView {...props} />
+    </>
+  ),
 };
+
+const PLANES = { ab: [0, 1, 2], ac: [0, 2, 1], bc: [1, 2, 0] };
+
+/**
+ * A cut through the cell for a pp.x result: spanned by two cell vectors, through the centre of the atoms, so that the
+ * structure sits in the middle. The plane can be turned (an orbital may have a node in one of them, e.g. the H₂O HOMO).
+ */
+function VizSlice({ cube, label }) {
+  const [which, setWhich] = useState('ab');
+  const atoms = cube.atoms.map((x) => ({ s: symbolOfZ(x.Z), pos: x.pos }));
+  const [i, j] = PLANES[which];
+  const u = cube.cell[i], v = cube.cell[j];
+  const c = [0, 1, 2].map((d) => atoms.reduce((s, x) => s + x.pos[d], 0) / Math.max(atoms.length, 1));
+  const origin = c.map((x, d) => x - (u[d] + v[d]) / 2);
+  const heading = /orbital|ψ/i.test(label || '') ? 'Orbital |ψ|²' : /spin/i.test(label || '') ? 'Spin density' : 'Valence electron density';
+  return <DensitySlice cube={cube} cell={cube.cell} atoms={atoms} plane={{ origin, u, v }} heading={heading}
+    title={`${label || 'pp.x'} · cut through the atoms' centre`}
+    extra={<div class="view-toggle" style={{ marginLeft: '8px' }}>{Object.keys(PLANES).map((p) => (
+      <button class={which === p ? 'on' : ''} onClick={() => setWhich(p)} title={`plane spanned by the cell vectors ${p[0]} and ${p[1]}`}>{p}</button>))}</div>} />;
+}
+
+/** Result of a sandbox run, by task. */
+function SandboxView({ data, pins }) {
+  if (data.task === 'bands') return <BandsView data={data} system={null} pins={pins} />;
+  if (data.task === 'eos') return <EosResult data={data} />;
+  if ((data.task === 'relax' || data.task === 'vc-relax' || data.run?.trajectory.length) && data.run?.scf.length > 1) return <RelaxResult run={data.run} />;
+  return (
+    <div class="card">
+      <div class="card-head"><h3>Kohn–Sham levels</h3><span class="hint">last eigenvalue printout</span></div>
+      <LevelDiagram run={data.run} />
+    </div>
+  );
+}
 
 const calcOf = (input) => /calculation\s*=\s*['"](\w[\w-]*)['"]/i.exec(input)?.[1].toLowerCase() || 'scf';
 

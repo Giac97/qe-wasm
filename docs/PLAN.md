@@ -39,6 +39,12 @@
       valence orbital, AE vs PS, with the cutoff marked (Si 3s: 10 vs 370 Ry for 99.9 % of the norm); local potential next to
       −2Z_val/r and −2Z/r; projectors; AE/PS valence, core and partial-core charges; atomic levels with the core greyed out.
       Not done: ld1.x's Bessel-basis test as a curve (idea 5).
+- [x] **Licence-clean pseudopotentials (2026-10-31):** the 15 QE-library LDA files of unknown licence are replaced by files
+      generated here (`tools/gen-lda-set.py`): pslibrary 1.0.0 (H B C N O Mg Fe Ni Cu Ga Ge As, ultrasoft) and own
+      Troullier–Martins NC recipes (Al, Si, C). Validated natively (`tools/validate-lda-set.py`) and in every lesson window;
+      details and numbers in `docs/PSEUDO-LICENSES.md`.
+- [x] **Guided pp.x in the sandbox (2026-10-31):** builder section "5 · Visualise": valence density, orbital |ψ|² (any band,
+      HOMO/LUMO presets, extra bands added automatically), spin density; isosurface + a cut in the ab/ac/bc planes.
 
 Verification at this point (`make e2e`): 47 lesson × system slots in headless Chrome within their windows, plus the pins,
 Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (dark mode, phone, Stop, errors) scripts and
@@ -48,15 +54,12 @@ Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (
 - [ ] **Not started:** I13 combined binary, I15/I16 offline + result cache, I1/I3/I4 (not selected).
 
 ### Open questions (need a decision or a source)
-- **Licence of the 15 bundled QE-library LDA files** (no statement found on the site or in the files). Ask the QE developers before
-  public deployment, or replace them with pslibrary (GPL) files and re-check the lesson windows.
 - **Reference values without a verified source:** Fe/Ni moments, Si/diamond Raman lines, GaAs/MgO bulk moduli, molecular bond lengths.
   Summary-derived (`fromSummary`) values to re-check: Si B, Al B, Cu a (Wikipedia gives both 3.615 and 3.597 Å), Cu B, CO stretch,
   graphene v_F, h-BN gap.
 - **Git:** the first commit is on `master`; work continues on `dev`.
-- **More LDA twins?** `tools/gen-pslibrary.py` can generate an LDA file for every SSSP element that comes from pslibrary
-  (families `100*`, `031*`), which would also replace the unlicensed QE-library files. MgO for lesson M7 needs Mg/O from the
-  0.3.x recipes (`paw_ps_collection*.job`) and ~50 Ry: not done.
+- **More LDA twins?** `tools/gen-pslibrary.py` can generate an LDA twin for every SSSP element that comes from pslibrary
+  (families `100*`, `031*`). MgO for lesson M7 would need Mg/O from the 0.3.x recipes and ~50 Ry: not done.
 
 ### How to resume
 1. Read `AGENTS.md` (commands, layout, traps), then this section.
@@ -67,6 +70,16 @@ Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (
    lesson, then add windows to `e2e/expect.mjs`. Cite reference values from pages actually read; never from memory.
 
 ## Milestone log
+
+**Licence-clean pseudopotentials + guided pp.x.**
+- Own NC recipes needed a *local d* channel: with local p, Si/Al/MgO lattice constants were 1–4 % off. Single-projector NC
+  recipes for Ga/Ge/As (3d in the core) were unstable, Mg NC gave MgO −1.6 %: those come from pslibrary (Mg with 2s2p semicore,
+  Ga with 3d). Old vs new a₀: Si −0.54 → −0.76 %, Ge −0.73 → −0.45 %, GaAs −1.87 → −0.79 %, MgO −0.49 → −1.11 % (AE LDA ≈ −1 %).
+- Physics the lessons now show differently: LDA closes the Ge gap at Γ (the old file gave an indirect 0.4 eV); GaAs has 18 valence
+  electrons and a 0.30 eV LDA gap (old: 8, 0.92 eV); H₂O relaxes to 0.973 Å / 105.1° and vibrates at 1529/3653/3763 cm⁻¹ (exp.
+  1595/3657/3756; old 1493/3563/3704). Molecule lessons needed higher cutoffs (relax 40, vibrations 30 Ry; the old 25 Ry gave
+  O–H 1.017 Å with the new files).
+- Cost: GaAs lessons ≈ 2× slower (Ga 3d), Cu/Ni/MgO pairs 1.5–2×; budgets raised accordingly (`e2e/expect.mjs`).
 
 **M12 done.** Pseudopotential views. The plane-wave content is computed in JS (`qe/radial.js`): spherical Bessel transform of
 r·χ(r) on ld1.x's radial grid, missing norm 1 − (2/π)∫₀^√E f(q)² q² dq / ∫χ² dr; tested against the analytic Gaussian

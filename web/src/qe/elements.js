@@ -22,6 +22,9 @@ const SYMBOLS = new Set(('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc 
   'Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu ' +
   'Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr').split(' '));
 
+/** Element symbol of atomic number z (1 … 103). */
+export const symbolOfZ = (z) => [...SYMBOLS][Math.round(z) - 1] || 'X';
+
 /** Element symbol from a QE species label ("Fe1", "O_us", "H2") or a file name ("ni_pbe_v1.4…"). */
 export function elementOf(label) {
   const t = String(label);
