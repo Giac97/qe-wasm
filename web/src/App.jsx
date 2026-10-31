@@ -36,6 +36,51 @@ function useEngine() {
 
 /* ------------------------------------------------------------------ sidebar */
 
+/* ------------------------------------------------------------- folding */
+
+// open/closed state of foldable sections and result cards, per lesson, kept for the session
+const folds = new Map();
+
+/** A collapsible section of the left panel. */
+function Fold({ id, title, open = false, cls = '', children }) {
+  const [isOpen, setOpen] = useState(folds.get(id) ?? open);
+  useEffect(() => setOpen(folds.get(id) ?? open), [id]);
+  return (
+    <section class={'fold ' + cls + (isOpen ? ' open' : '')}>
+      <button class="fold-head" aria-expanded={isOpen} onClick={() => { folds.set(id, !isOpen); setOpen(!isOpen); }}>
+        <span class="chev">{isOpen ? '▾' : '▸'}</span> {title}
+      </button>
+      {isOpen && <div class="fold-body">{children}</div>}
+    </section>
+  );
+}
+
+/**
+ * Result cards fold when their title is clicked. Lessons write cards as plain markup, so this works on the DOM:
+ * a click on `.card-head h3` toggles the card, and after every render the remembered state is re-applied by title.
+ */
+function useFoldableCards(ref, lessonId, version) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const key = (card) => `${lessonId}:card:${card.querySelector('.card-head h3')?.textContent}`;
+    el.querySelectorAll('.card').forEach((card) => card.classList.toggle('folded', !!folds.get(key(card))));
+    const onClick = (ev) => {
+      const h = ev.target.closest('.card-head h3');
+      if (!h || !el.contains(h)) return;
+      const card = h.closest('.card');
+      const now = !card.classList.contains('folded');
+      folds.set(key(card), now);
+      card.classList.toggle('folded', now);
+    };
+    el.addEventListener('click', onClick);
+    return () => el.removeEventListener('click', onClick);
+  });
+}
+
+/** Sidebar number of a lesson; the sandbox and tools get a symbol instead. */
+const badge = (l, i) => (l.sandbox ? '∞' : l.tool ? '⚙' : i + 1);
+
 function Sidebar({ current, onPick, done, engineState }) {
   const [menuOpen, setMenuOpen] = useState(false);   // phones: the course list is a drop-down
   const cur = lessons[current];
@@ -50,7 +95,7 @@ function Sidebar({ current, onPick, done, engineState }) {
         </div>
       </div>
       <button class="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
-        <span class="lesson-num">{cur.sandbox ? '∞' : current + 1}</span>
+        <span class="lesson-num">{badge(cur, current)}</span>
         <span>{cur.title}</span>
         <span class="chev">{menuOpen ? '▴' : '▾'}</span>
       </button>
@@ -69,7 +114,7 @@ function Sidebar({ current, onPick, done, engineState }) {
                 const active = i === current;
                 return (
                   <button class={'lesson' + (active ? ' active' : '')} onClick={() => pickAndClose(i)} title={l.short} aria-current={active ? 'page' : undefined}>
-                    <span class={'lesson-num' + (done[l.id] ? ' done' : '')}>{l.sandbox ? '∞' : i + 1}</span>
+                    <span class={'lesson-num' + (done[l.id] ? ' done' : '')}>{badge(l, i)}</span>
                     <span class="lesson-text">
                       <span class="lesson-title">{l.title}</span>
                       {active && <span class="lesson-short">{l.short}</span>}
@@ -321,6 +366,8 @@ export function App() {
 
   const live = useRef({ run: null, lines: [] });
   const lastRun = useRef({});
+  const rightRef = useRef(null);
+  useFoldableCards(rightRef, lesson.id, version);
   const raf = useRef(0);
   const bump = () => { if (!raf.current) raf.current = requestAnimationFrame(() => { raf.current = 0; setVersion((v) => v + 1); }); };
 
@@ -339,7 +386,7 @@ export function App() {
   }, []);
 
   useEffect(() => { setFrame(null); setError(null); }, [slot]);
-  useEffect(() => { setTab(lesson.sandbox ? 'build' : 'guide'); setView3d(lesson.view3d || 'structure'); }, [idx]);
+  useEffect(() => { setTab(lesson.sandbox ? 'build' : lesson.tool ? 'recipe' : 'guide'); setView3d(lesson.view3d || 'structure'); }, [idx]);
 
   useEffect(() => {
     if (!running) return;
@@ -500,7 +547,7 @@ export function App() {
         <header class="topbar">
           <div>
             <div class="eyebrow">
-              {lesson.sandbox ? 'Free play' : `Lesson ${idx + 1} of ${lessons.length - 1} · ${groupOf(lesson.id)?.title}`}
+              {lesson.sandbox ? 'Free play' : lesson.tool ? 'Tool' : `Lesson ${idx + 1} of ${lessons.filter((l) => !l.sandbox && !l.tool).length} · ${groupOf(lesson.id)?.title}`}
               <span class="lesson-nav">
                 <button class="ghost small" disabled={idx === 0 || running} onClick={() => pick(idx - 1)} title={idx > 0 ? `Previous: ${lessons[idx - 1].title}` : ''} aria-label="Previous lesson">←</button>
                 <button class="ghost small" disabled={idx === lessons.length - 1 || running} onClick={() => pick(idx + 1)} title={idx < lessons.length - 1 ? `Next: ${lessons[idx + 1].title}` : ''} aria-label="Next lesson">→</button>
@@ -527,7 +574,10 @@ export function App() {
 
         <div class="workspace">
           <section class="left">
-            {lesson.sandbox ? (
+            {lesson.Panel ? (
+              <lesson.Panel input={input} setInput={(t) => setInputs((m) => ({ ...m, [slot]: t }))} running={running} tab={tab} setTab={setTab}
+                onRun={() => !blocked && run()} />
+            ) : lesson.sandbox ? (
               <SandboxPanel input={input} setInput={(t) => setInputs((m) => ({ ...m, [slot]: t }))} running={running} tab={tab} setTab={setTab}
                 pseudoVersion={pseudoVersion} onUpload={() => setPseudoVersion((x) => x + 1)} Guide={Guide} />
             ) : (<>
@@ -538,15 +588,16 @@ export function App() {
             </div>
             {tab === 'guide' && (
               <div class="guide">
-                <div class="prose"><Guide system={system} /></div>
+                <Fold id={`${lesson.id}:background`} title="Background" open>
+                  <div class="prose"><Guide system={system} /></div>
+                </Fold>
                 {system && (system.parts || [system]).map((s) => <div class="about"><b>{s.name}.</b> {s.about}</div>)}
                 <SystemPicker lesson={lesson} current={sysId} onPick={pickSystem} disabled={running} done={sysDone} />
                 <Controls controls={controls} values={v} onChange={changeControl} disabled={running} />
                 {lesson.questions.length > 0 && (
-                  <div class="questions">
-                    <h4>Think about it</h4>
+                  <Fold id={`${lesson.id}:questions`} title={`Think about it · ${lesson.questions.length} questions`} cls="questions">
                     <ol>{lesson.questions.map((q) => <li>{q}</li>)}</ol>
-                  </div>
+                  </Fold>
                 )}
               </div>
             )}
@@ -568,7 +619,8 @@ export function App() {
             </>)}
           </section>
 
-          <section class="right">
+          <section class="right" ref={rightRef}>
+            {lesson.tool ? <View data={ld} values={v} version={version} input={input} /> : (<>
             <div class="row">
               <div class="card structure-card">
                 <div class="card-head">
@@ -605,6 +657,7 @@ export function App() {
             <View data={ld} values={v} system={system} version={version} pins={lessonPins}
               update={(patch) => setData((d) => ({ ...d, [slot]: { ...(d[slot] || {}), ...patch } }))} />
             <CompareTable lesson={lesson} data={data} current={sysId} />
+            </>)}
           </section>
         </div>
         <Console lines={live.current.lines} version={version} open={consoleOpen} onToggle={() => setConsoleOpen(!consoleOpen)} />

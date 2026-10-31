@@ -4,9 +4,10 @@ set -euo pipefail
 source /opt/emsdk/emsdk_env.sh >/dev/null 2>&1
 SRC=${1:-/w/downloads/lapack-3.12.1}
 OUT=${2:-/w/build/prefix/lib}
-OBJ=/w/build/lapack-obj
+OBJ=${OBJ_DIR:-/w/build/lapack-obj}
 FC=/opt/flang/host/bin/flang
-FFLAGS="-O2"
+FFLAGS="${OPT:--O2}"
+if [ "${SIMD:-0}" = 1 ]; then FFLAGS="$FFLAGS -Xflang -target-feature -Xflang +simd128"; fi
 rm -rf "$OBJ"; mkdir -p "$OBJ"/{blas,lapack,mod} "$OUT"
 
 # BLAS

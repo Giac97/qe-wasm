@@ -1,7 +1,9 @@
 # QE-wasm · Plane-Wave Lab
 
-Quantum ESPRESSO's `pw.x`, compiled to WebAssembly, running inside an interactive teaching app.
-Everything runs in the browser on the student's machine: no server, no install.
+Quantum ESPRESSO (`pw.x`, `projwfc.x`, `pp.x`, `ld1.x`), compiled to WebAssembly, running inside an interactive
+teaching app. Everything runs in the browser on the student's machine: no server, no install.
+
+![Band structure lesson: bands with orbital character next to the projected DOS](docs/img/bands.png)
 
 ```
 make QE=/path/to/QE     # toolchain → LAPACK → patched source → pw.x.wasm → web app
@@ -36,12 +38,19 @@ Twelve guided lessons in four groups, plus a sandbox. Most lessons offer several
 | 11 | Molecular dynamics | H₂O, CO | Verlet MD on the DFT surface, energy conservation vs time step, frequency from the trajectory |
 | | **Under the hood** | | |
 | 12 | Build a pseudopotential | Si, C, Al | `ld1.x`: all-electron atom, Troullier–Martins pseudisation with your r_c, log-derivatives (ghosts), transferability tests, then the crystal's cutoff convergence with the new file |
+| | **Tools** | | |
+| ⚙ | Pseudopotential generator | H … Pu | any element from one of 308 [pslibrary](https://github.com/dalcorso/pslibrary) 1.0.0 recipes (US/PAW, LDA/PBE/PBEsol); edit radii, energies, local potential, core correction or the raw `ld1.x` input; orbitals, log-derivatives, suggested cutoffs; download the `.UPF` or use it in the sandbox |
 | | **Free play** | | |
 | ∞ | Sandbox | anything | **Guided**: crystal prototypes, molecules or imported XYZ/POSCAR/CIF; scf, relax, vc-relax, bands+DOS, EOS; accuracy presets; a cost estimate that blocks jobs too heavy for a browser. **Expert**: any `pw.x` input. Pseudo Finder over the bundled LDA set, an on-demand SSSP PBE mirror (68 elements), or your own `.UPF` files |
 
+Every input is visible and editable: multi-step tasks (scf → nscf → projwfc → bands, ld1 → pw) show one tab per step.
 Lessons are small, self-contained modules in `web/src/lessons/`: a `template(values)` that writes the input,
-an `execute(ctx)` that runs one or more `pw.x` jobs, and a `View` that plots the results. Adding one is
-mostly physics and prose.
+an `execute(ctx)` that runs one or more QE jobs, and a `View` that plots the results. Adding one is
+mostly physics and prose (see `AGENTS.md`, "Writing a lesson").
+
+| | |
+|---|---|
+| ![Valence density of Si: isosurface of the bond network](docs/img/density.png) | ![Pseudopotential generator](docs/img/ppgen.png) |
 
 ## How the port works
 
@@ -49,8 +58,8 @@ mostly physics and prose.
 |-------|--------|
 | Fortran compiler | LLVM flang 23 with wasm32 support, from [r-wasm/flang-wasm](https://github.com/r-wasm/flang-wasm) (the webR toolchain), used through Docker |
 | C / link | Emscripten 5 |
-| BLAS / LAPACK | reference LAPACK 3.12.1, compiled with the same flang (`tools/build-lapack.sh`) |
-| FFT | QE's bundled FFTW (`QE_FFTW_VENDOR=Internal`) |
+| BLAS / LAPACK | reference LAPACK 3.12.1, compiled with the same flang (`tools/build-lapack.sh`); `zgemm`/`dgemm` from `wasm/fastblas.c` |
+| FFT | FFTW 3.3.10 built with Emscripten and its generic 128-bit SIMD codelets (`tools/build-fftw.sh`) |
 | Parallelism | none: serial, no MPI, no OpenMP |
 | Memory | 32-bit wasm, growable up to 4 GB; 16 MB stack for Fortran automatic arrays |
 | Browser | `pw.x` runs in a Web Worker. Each step gets a fresh instance (QE's module state isn't re-entrant); the compiled module is cached, and files under `outdir` are handed from step to step so multi-step workflows work |
@@ -65,6 +74,8 @@ Native ABIs ignore such mismatches, so they surfaced here for the first time:
    - `init_run.f90` calls `wannier_init()` without its required `hwwa` argument;
    - `move_ions.f90` and `fcp_relaxation.f90` pass an extra argument to `fcp_capacitance`;
    - `beefleg.h` declares `dgemv_` without the hidden length argument for `TRANS`;
+   - `PP/src/chdens_module.f90` passes an extra argument to `plot_3d_bspline`; `PP/src/adduscore.f90` calls `errore` without its error code;
+   - `atomic/src/c6_tfvw.f90` calls `dmxc` (optional fifth argument) without an explicit interface;
    - (cosmetic) `cptimer.c` uses `getrusage`, which is a stub under Emscripten, so it now uses `clock()` there.
 2. **Toolchain ABI quirks** in the flang-wasm build → `wasm/flang_wasm_shims.c`:
    - the patch that lowers host `long` as i32 also catches `std::int64_t` and `std::uint64_t`, so every
@@ -83,6 +94,15 @@ Native ABIs ignore such mismatches, so they surfaced here for the first time:
 
 `make compare` runs every single-step `pw_*` test-suite input with native `pw.x` and with the wasm build, then compares
 total energies (1e-5 Ry), forces, pressures and Fermi energies. Results are in `build/compare.log`.
+`tools/compare-post.py` does the same for `projwfc.x`, `pp.x` and `ld1.x` (every number in their output files).
+
+```
+make test        # unit tests (Node): parsers, DOS/PDOS vs native dos.x/projwfc.x, isosurface, workflows, ld1 readers
+make serve &     # then:
+make e2e         # every lesson × system in headless Chrome against acceptance windows, plus the editor, post-processing,
+                 # sandbox, pins, Pseudo Finder and edge-case scripts (≈ 25 min; logs in build/e2e-*.log)
+make bench       # speed on five reference inputs (tools/bench.py; NATIVE=/path/to/pw.x to compare)
+```
 
 ## Layout
 
@@ -92,11 +112,16 @@ tools/wasm-fc             CMake "Fortran compiler": flang (via IR + symbol rewri
 tools/build-lapack.sh     reference BLAS/LAPACK → wasm archives
 tools/prepare-src.sh      export QE (+ submodules) and apply patches → src/qe
 tools/make-patch.sh       regenerate the patch from edits in src/qe
-tools/build-qe.sh         CMake configure + build; links build/node/pw.x.js and web/public/qe/pw.{js,wasm}
-tools/compare-native.py   native vs wasm test-suite comparison
+tools/build-qe.sh         CMake configure + build; links each program for Node (build/node) and the browser (web/public/qe)
+tools/compare-native.py   native vs wasm test-suite comparison (pw.x)
+tools/compare-post.py     native vs wasm for projwfc.x, pp.x, ld1.x
+tools/gen-pslibrary.py    LDA pslibrary twins for the LDA-vs-PBE lesson (native ld1.x)
+tools/pslibrary-recipes.py  pslibrary recipes → web/public/ld1-recipes.json (generator presets)
+tools/bench.py            speed benchmark (interleaved, best of N)
 patches/                  QE source patch
 wasm/                     ABI shims + list of wrapped symbols
-web/                      Vite + Preact app (three.js, uPlot, CodeMirror)
+web/                      Vite + Preact app (three.js, uPlot, CodeMirror); lessons in web/src/lessons, tools in web/src/tools
+e2e/                      headless-Chrome regression scripts (e2e/all.sh)
 ```
 
 Running the CLI build directly: `ESPRESSO_PSEUDO=pseudo node build/node/pw.x.js -i scf.in`.
@@ -106,9 +131,17 @@ Running the CLI build directly: `ESPRESSO_PSEUDO=pseudo node build/node/pw.x.js 
 One core, at most 4 GB of memory, so small cells and modest cutoffs only. Programs: `pw.x`, plus `projwfc.x`, `pp.x` (~4.6 MB each)
 and `ld1.x` (1.3 MB), separate wasm modules downloaded on first use. No `ph.x` yet; no libxc.
 
-Speed: across the test-suite comparison (147 inputs taking > 3 s natively), the Node build took a median 1.3× the wall time
-of the native `pw.x` (10th–90th percentile 0.9–1.9×). The two ran concurrently on a loaded machine, and the native build was a
-single-process run, so treat these as rough numbers. Expect browsers to be similar to Node, since both use V8.
+Speed (`make bench`, best of 2, interleaved; Node 22 on an x86-64 laptop):
+
+| | Si scf | Si nscf 16³ | GaAs bands | Cu scf (US) | H₂O relax (Γ) |
+|---|---|---|---|---|---|
+| wasm, plain `-O2` build | 6.39 s | 24.24 s | 19.42 s | 3.71 s | 23.22 s |
+| **wasm, current build** | **4.09 s** | **14.96 s** | **12.00 s** | **3.19 s** | **20.69 s** |
+| native `pw.x` (same QE commit) | 2.90 s | 12.03 s | 8.26 s | 2.00 s | 18.11 s |
+
+The current build uses `-O3`, WebAssembly SIMD, FFTW 3 with its SIMD codelets and SIMD `zgemm`/`dgemm` (`AGENTS.md`, "Speed"),
+so it needs a browser with WebAssembly SIMD: Chrome/Edge 91+, Firefox 89+, Safari 16.4+. Browsers are similar to Node
+(both V8 or comparable JITs).
 
 ## Licence
 

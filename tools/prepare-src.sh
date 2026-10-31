@@ -11,6 +11,9 @@ git -C "$QE" archive HEAD | tar -x -C "$DEST"
 for sm in external/devxlib external/mbd external/wannier90; do
   git -C "$QE/$sm" archive HEAD | tar -x -C "$DEST/$sm"
 done
+# QE's CMake clones a submodule unless "<submodule>/.git" exists ("Previous clone found"): an empty marker file
+# keeps fresh configures offline and on the exported sources
+for sm in external/devxlib external/mbd external/wannier90; do touch "$DEST/$sm/.git"; done
 git -C "$QE" rev-parse HEAD > "$DEST/.qe-commit"
 shopt -s nullglob
 for p in "$HERE"/patches/*.patch; do

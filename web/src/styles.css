@@ -131,9 +131,9 @@ h1 { margin: 2px 0 0; font-size: 22px; letter-spacing: -0.02em; }
 .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .btn { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 650; display: flex; align-items: center; gap: 10px; }
-.btn.run { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d03; box-shadow: 0 6px 18px rgba(240, 120, 60, .3); }
-.btn.run:hover { filter: brightness(1.07); }
-.btn.run:disabled { opacity: .5; }
+.btn.run, .btn.generate { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #1a0d03; box-shadow: 0 6px 18px rgba(240, 120, 60, .3); }
+.btn.run:hover, .btn.generate:hover { filter: brightness(1.07); }
+.btn.run:disabled, .btn.generate:disabled { opacity: .5; }
 .btn.stop { background: var(--panel-2); border: 1px solid var(--red); color: var(--red); }
 .btn kbd { font-size: 10.5px; opacity: .65; font-weight: 600; }
 .progress { height: 2px; background: var(--line); }
@@ -447,3 +447,32 @@ table.modes tbody tr:hover td { background: var(--hover); }
 .step-actions { margin-left: auto; display: inline-flex; gap: 4px; }
 .step-actions .small { margin-left: 0; }
 .step-note { font-size: 11.5px; color: var(--faint); padding: 6px 16px; border-bottom: 1px solid var(--line); }
+
+/* pseudopotential generator */
+.ptable-f { grid-template-rows: repeat(10, auto); }
+.recipes { display: grid; gap: 6px; margin: 6px 0; }
+.recipe { text-align: left; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 7px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
+.recipe.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.recipe code { font-size: 11px; opacity: 0.75; }
+.cards-table input { width: 64px; font: inherit; font-family: var(--mono); padding: 2px 4px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 5px; }
+.ppgen .gb-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 8px 0; font-size: 13px; }
+.ppgen .gb-row input[type=number] { width: 64px; }
+.btn.generate { display: inline-flex; font-size: 13px; padding: 7px 14px; }
+
+/* foldable sections (left panel) and result cards (right column) */
+.fold { border-bottom: 1px solid var(--line); margin: 0 0 10px; }
+.fold-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 0; background: none; border: 0; cursor: pointer;
+  color: var(--text); font: 600 13px var(--sans); text-align: left; letter-spacing: 0.02em; }
+.fold-head .chev { color: var(--muted); width: 1em; }
+.fold-head:hover { color: var(--accent); }
+.fold-body { padding-bottom: 8px; }
+.fold.questions { border-bottom: 0; }
+.fold.questions .fold-head { color: var(--muted); }
+.right .card-head h3 { cursor: pointer; user-select: none; }
+.right .card-head h3::before { content: '▾'; display: inline-block; width: 1.1em; color: var(--muted); font-size: 0.85em; }
+.right .card.folded .card-head h3::before { content: '▸'; }
+.right .card.folded > :not(.card-head) { display: none; }
+.right .card.folded .card-head { margin-bottom: 0; }
+.right .card.folded { align-self: start; }
+.ppgen .hint, .ppgen p { white-space: normal; overflow-wrap: anywhere; }

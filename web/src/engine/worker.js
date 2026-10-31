@@ -18,7 +18,13 @@ function load(name) {
     const resp = await fetch(base + name + '.wasm');
     if (!resp.ok) throw new Error(`${name}.x is not available (${resp.status})`);
     const size = Number(resp.headers.get('content-length')) || 0;
-    return { factory, compiled: await WebAssembly.compileStreaming(resp), size };
+    try {
+      return { factory, compiled: await WebAssembly.compileStreaming(resp), size };
+    } catch (e) {
+      // the build uses WebAssembly SIMD (Chrome/Edge 91+, Firefox 89+, Safari 16.4+)
+      if (e instanceof WebAssembly.CompileError) throw new Error(`This browser cannot run ${name}.x: it needs WebAssembly SIMD (Chrome or Edge 91+, Firefox 89+, Safari 16.4+). ${e.message}`);
+      throw e;
+    }
   })();
   programs[name].catch(() => { delete programs[name]; });
   return programs[name];

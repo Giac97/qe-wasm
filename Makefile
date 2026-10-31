@@ -11,7 +11,7 @@ CONTAINER ?= qewasm
 HERE      := $(abspath .)
 EXEC       = docker exec $(CONTAINER)
 
-.PHONY: all toolchain lapack src pw pseudos web serve compare clean distclean
+.PHONY: all toolchain lapack fftw src pw pseudos web serve test e2e bench compare clean distclean
 
 all: web
 
@@ -27,10 +27,23 @@ downloads/lapack-3.12.1:
 	mkdir -p downloads
 	curl -sSL https://github.com/Reference-LAPACK/lapack/archive/refs/tags/v3.12.1.tar.gz | tar xz -C downloads
 
+# speed settings (M9, measured with tools/bench.py): -O3 + wasm SIMD128 everywhere, FFTW 3.3.10 with its generic
+# 128-bit SIMD codelets instead of QE's internal FFT, and wasm/fastblas.c for zgemm/dgemm
 build/prefix/lib/liblapack.a: | toolchain downloads/lapack-3.12.1
-	$(EXEC) bash /w/tools/build-lapack.sh
+	$(EXEC) env OPT=-O3 SIMD=1 bash /w/tools/build-lapack.sh
 
 lapack: build/prefix/lib/liblapack.a
+
+downloads/fftw-src/fftw-3.3.10:
+	mkdir -p downloads/fftw-src
+	curl -sSfL -o downloads/fftw-3.3.10.tar.gz https://www.fftw.org/fftw-3.3.10.tar.gz
+	echo "8ccbf6a5ea78a16dbc3e1306e234cc5c  downloads/fftw-3.3.10.tar.gz" | md5sum -c -
+	tar xzf downloads/fftw-3.3.10.tar.gz -C downloads/fftw-src
+
+build/fftw-simd/lib/libfftw3.a: | toolchain downloads/fftw-src/fftw-3.3.10
+	$(EXEC) bash /w/tools/build-fftw.sh /w/build/fftw-simd simd
+
+fftw: build/fftw-simd/lib/libfftw3.a
 
 src:
 	tools/prepare-src.sh $(QE)
@@ -38,8 +51,8 @@ src:
 src/qe/.qe-commit:
 	tools/prepare-src.sh $(QE)
 
-pw: lapack src/qe/.qe-commit | toolchain
-	$(EXEC) bash /w/tools/build-qe.sh
+pw: lapack fftw src/qe/.qe-commit | toolchain
+	$(EXEC) env OPT=-O3 SIMD=1 FASTBLAS=1 FFTW3_ROOT=/w/build/fftw-simd bash /w/tools/build-qe.sh
 
 web/node_modules:
 	cd web && npm install
@@ -56,6 +69,17 @@ web: pw pseudos web/node_modules
 
 serve:
 	cd web && npx vite preview --host
+
+# unit tests (Node); browser regression against a running `make serve` (about 25 min)
+test:
+	cd web && npm test
+
+e2e:
+	e2e/all.sh
+
+# speed of the Node build on five reference inputs (tools/bench), against native pw.x if NATIVE is set
+bench:
+	python3 -I tools/bench.py build/node/pw.x.js $(NATIVE)
 
 # Run the QE test-suite pw inputs with native and wasm pw.x and compare results.
 NATIVE ?= $(QE)/build/bin/pw.x

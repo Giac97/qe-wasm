@@ -1,6 +1,6 @@
 # Plane-Wave Lab: plan for v0.2
 
-## Status & resume here (updated 2026-10-31)
+## Status & resume here (updated 2026-10-31, after M9/M10)
 
 ### Done
 - [x] **M0 (before this plan):** `pw.x` → WebAssembly. Patches, ABI shims, 229-input native comparison: 211 agree, 0 differ.
@@ -26,15 +26,25 @@
 - [x] **M11** (requested 2026-10-31) "Build a pseudopotential" lesson (new group *Under the hood*): `ld1.x` in wasm; Si, C, Al;
       r_c per channel and local channel → generate → test (4 configurations) → crystal cutoff scan with the new file;
       orbitals AE vs PS, log-derivatives with a ghost check, "use it in the sandbox".
+- [x] **M9** I14 faster engine: `-O3` + wasm SIMD128 + FFTW 3.3.10 (SIMD codelets, `FFTW_ESTIMATE`) + `wasm/fastblas.c`:
+      0.61–0.63× the time of the old build on k-point workloads, 0.87–0.90× on ultrasoft/Γ (`tools/bench.py`, interleaved).
+- [x] **Pseudopotential generator** (requested 2026-10-31): sidebar group *Tools*; any element H–Pu from 308 pslibrary
+      1.0.0 recipes, editable, download or use in the sandbox.
 - [x] **Fix (2026-10-31):** the guided sandbox's bcc and honeycomb prototypes crashed the builder (registry entries without
       an experimental `ref.a`, since M6); the sandbox e2e now clicks every prototype.
+- [x] **M10** Tests and docs: `make test`, `make e2e` (`e2e/all.sh`), `make bench`; README with screenshots
+      (`e2e/screenshots.mjs` → `docs/img`), speed table, testing section; layout: foldable Background / questions and
+      result cards.
 
-Verification at this point: 41 lesson × system slots in headless Chrome within their windows, plus the pins, Finder, sandbox,
-step-editor, post-processing, edge-case (dark mode, phone, Stop, errors) e2e scripts and 33 unit tests (47 lesson slots).
+Verification at this point (`make e2e`): 47 lesson × system slots in headless Chrome within their windows, plus the pins,
+Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (dark mode, phone, Stop, errors) scripts and
+33 unit tests; `make compare` 211/229 agree, 0 differ; `tools/compare-post.py` clean.
 
 ### Next
-- [ ] **M9 · I14 faster engine.** SIMD128, `-O3`, optimised BLAS. Keep only changes that give > 10% and keep `make compare` clean.
-- [ ] **M10 · Tests and docs.** Already mostly continuous; final pass, README screenshots.
+- [ ] **M12 · More pseudopotential views (proposed 2026-10-31, for the ld1.x lesson and the generator):** (1) |χ(q)|² of the
+      pseudo-orbitals/projectors with the √ecut cutoff marked (why r_c sets the cutoff), (2) screened V_l(r) per channel next to
+      −2Z/r, (3) AE vs PS valence charge with the (partial) core charge of the NLCC, (4) an atomic level diagram with the
+      removed core states greyed out, (5) ld1.x's Bessel-basis cutoff test as a curve. Recommended order 1, 2, 3.
 - [ ] **Not started:** I13 combined binary, I15/I16 offline + result cache, I1/I3/I4 (not selected).
 
 ### Open questions (need a decision or a source)
@@ -57,6 +67,20 @@ step-editor, post-processing, edge-case (dark mode, phone, Stop, errors) e2e scr
    lesson, then add windows to `e2e/expect.mjs`. Cite reference values from pages actually read; never from memory.
 
 ## Milestone log
+
+**M9 done.** Faster engine; profile first (V8 `--cpu-prof` on a `--profiling-funcs` build): QE's internal FFTW codelets took
+50–60 % of k-point runs, reference `zgemm` 15–20 %, `qvan2` 28 % of the ultrasoft Γ run.
+- **Measured (interleaved best of 3, ratios to the old `-O2` build):** `-O3` 0.96–1.02; + SIMD128 0.89–0.94; + fastblas
+  0.83–0.93; + FFTW3 SIMD 0.64–0.88; all together **0.61–0.63** (Si scf, Si nscf 16³, GaAs bands) and 0.87–0.90 (Cu US, H₂O Γ).
+  Results identical to every printed digit; `make compare` and `tools/compare-post.py` clean afterwards.
+- **FFTW3:** `FFTW_MEASURE` never returns in wasm (an hour of CPU on the first plan); `FFTW_ESTIMATE` is patched in.
+  Scalar FFTW3 alone was *slower* than QE's internal FFT; the SIMD codelets make the difference.
+- **fastblas:** `zgemm`/`dgemm` for the cases QE uses ('N','N', 'C'/'T','N' with 2×2 SIMD dot-product blocks), plain loops for
+  the rest; 819 random cases vs naive GEMM, worst error 2e-15.
+- **Browsers:** wasm SIMD is required (Chrome/Edge 91+, Firefox 89+, Safari 16.4+); others get a clear message.
+- **Build infrastructure:** variant builds in their own directories; `wasm-fc` passes `-Xflang` pairs to flang only;
+  fresh configures stay offline (empty `.git` marker files in the exported submodules).
+- **Not done:** threads (needs COOP/COEP and OpenMP on wasm), an optimised `qvan2`, BLIS/OpenBLAS.
 
 **M11 done.** ld1.x playground.
 - **Port:** one more QE interface bug: `dmxc` (optional 5th argument) called without an explicit interface in
@@ -500,8 +524,8 @@ become `ibrav=0` with `CELL_PARAMETERS`. Species are mapped to pseudopotentials 
 | ✅ M7 | **I9** LDA vs PBE (needs the PBE set from M4) | 1 d |
 | ✅ M8 | Program ports: **I6** projwfc.x (PDOS/fat bands), **I7** pp.x (density 3D) | 3 d |
 | ✅ M11 | ld1.x playground lesson: build a pseudopotential, check it, use it in pw.x | 3 d |
-| ⬜ M9 | **I14** faster engine experiments | 1–2 d |
-| ⬜ M10 | Tests (assertion windows for every lesson × system, builder smoke, unit tests), docs | 1 d |
+| ✅ M9 | **I14** faster engine experiments | 1–2 d |
+| ✅ M10 | Tests (assertion windows for every lesson × system, builder smoke, unit tests), docs | 1 d |
 
 The ordering keeps every milestone shippable. M6–M9 are independent of each other once M1–M4 exist.
 

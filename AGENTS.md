@@ -10,6 +10,7 @@ The QE source is *not* in this repo: it is exported from a separate QE git check
 make QE=/path/to/QE        # everything: container, LAPACK, src/qe, pw.x (wasm), web/dist
 make toolchain             # start the `qewasm` build container (idempotent)
 make pw                    # rebuild/relink pw.x, projwfc.x, pp.x, ld1.x → build/node/P.x.js + web/public/qe/P.{js,wasm}
+                           # (-O3, SIMD128, FFTW3 with SIMD codelets, fastblas: see "Speed" below)
                            # one program: docker exec qewasm bash /w/tools/build-qe.sh projwfc
 make web                   # vite build → web/dist
 make serve                 # vite preview on :4173 (needed by the e2e scripts)
@@ -19,7 +20,9 @@ cd web && npx vite dev     # app with hot reload (needs web/public/qe from `make
 node e2e/run-lessons.mjs http://localhost:4173/ [lesson | lesson/system ...]   # every lesson × system, checks e2e/expect.mjs
 node e2e/edge-cases.mjs http://localhost:4173/                    # dark mode, phone width, Stop, error messages
 node e2e/pins.mjs http://localhost:4173/                          # pin a result, run another system, check overlays
-cd web && npm test                                                  # node unit tests (web/test/*.test.js)
+cd web && npm test                                                  # node unit tests (web/test/*.test.js) = make test
+e2e/all.sh                                                          # every e2e script + unit tests, one line each = make e2e
+python3 -I tools/bench.py build/node/pw.x.js [other builds …]       # speed, interleaved best-of-3 (= make bench)
 python3 -I tools/pseudo-meta.py                                     # regenerate web/src/pseudos.json after adding/changing a UPF
 make pseudos                                                        # mirror SSSP into web/public/pseudo-library (md5-checked)
 JOBS=6 python3 -I tools/fetch-pseudos.py --validate                 # + run every mirrored file through wasm pw.x (~5 min)
@@ -48,6 +51,8 @@ the host has no wasm flang or emcc. The e2e scripts use the host's `/usr/bin/goo
 | `tools/wasm-fc` | The CMake Fortran "compiler". `-c` → flang to LLVM IR → rename symbols from `wasm/wrap.syms` to `__wrap_*` → flang IR to object. Link → emcc + flang runtime + shims |
 | `tools/build-qe.sh` | configure (first time only) + ninja; then relinks each program (`pw projwfc pp`, also `dos ld1`) twice: Node CLI (`NODERAWFS`) and browser ES module (`MODULARIZE`, `INVOKE_RUN=0`, exports `FS,ENV,callMain`). Program → CMake target table at the top |
 | `tools/build-lapack.sh` | reference BLAS/LAPACK 3.12.1 compiled file by file (LAPACK's own CMake fails on wasm) |
+| `tools/build-fftw.sh`, `wasm/fastblas.c`, `tools/bench.py` | FFTW3 for wasm (SIMD), fast zgemm/dgemm, the speed benchmark (`tools/bench/*.in`) |
+| `web/src/tools/ppgen.jsx`, `web/public/ld1-recipes.json` | pseudopotential generator (a `tool: true` entry in the lesson list, with its own left `Panel`); recipes from `tools/pslibrary-recipes.py` |
 | `tools/prepare-src.sh` | `git archive` QE + submodules devxlib/mbd/wannier90 → `src/qe`, apply `patches/*.patch` |
 | `tools/make-patch.sh` | diff edited `src/qe` against a pristine export → rewrites `patches/0001-wasm-portability.patch` |
 | `tools/compare-native.py` | runs every single-step `test-suite/pw_*` input natively and in wasm, compares E/F/P/E_F |
@@ -95,7 +100,8 @@ and decode string addresses with `python3 -I tools/wasm-str.py <wasm> addr:len`.
 
 **`src/qe` is disposable.** `prepare-src.sh` runs `rm -rf src/qe`, so source edits survive only once `make-patch.sh`
 has captured them in the patch. `src/qe` must not contain a `.git` directory: CMake then treats it as a clone, runs its submodule
-hash check, and aborts. Never write to the user's QE checkout (it is mounted read-only for that reason).
+hash check, and aborts. `prepare-src.sh` puts an empty `.git` *file* into each exported submodule
+(devxlib, mbd, wannier90): without it a fresh configure tries to `git fetch` them from GitHub. Never write to the user's QE checkout (it is mounted read-only for that reason).
 
 **Rebuild granularity.** `build-qe.sh` configures only if `build/qe/build.ninja` is missing. Shim or link-flag changes need
 only `make pw` (relink, about 1 min). Changes to `wrap.syms` or `wasm-fc` need `rm -rf build/qe` (full build, about 2.5 min on 14 cores).
@@ -132,6 +138,21 @@ redirect: use `curl -L`.
 - `.plot-empty` is `position: absolute; inset: 0`. It must sit inside a positioned parent (`.plot` or `.card`), or it covers
   the page and swallows clicks (that once disabled the Run button).
 - `pkill -f "vite preview"` also matches and kills the shell running it. Stop the background task by id instead.
+
+## Speed (M9)
+
+Production builds use `-O3`, wasm SIMD128 (C and Fortran: `-Xflang -target-feature -Xflang +simd128`), FFTW 3.3.10 built
+with `--enable-generic-simd128` (`tools/build-fftw.sh`, `make fftw`) instead of QE's internal FFT, and `wasm/fastblas.c`
+(SIMD `zgemm_`/`dgemm_` with the Fortran ABI; tested against naive GEMM in all transpose cases). Measured with
+`tools/bench.py` (interleaved, best of 3): 0.61–0.63× the time of the plain `-O2` build on Si scf/nscf and GaAs bands,
+0.87–0.90× on Cu (US) and H₂O (Γ). `-O3` alone gave < 5 %.
+Experiments build elsewhere: `BUILD_DIR`, `LIB_DIR`, `NODE_OUT`, `WEB_OUT=none`, `OPT`, `SIMD`, `FFTW3_ROOT`, `FASTBLAS` (see
+the top of `build-qe.sh`).
+- **FFTW_MEASURE never finishes in wasm** (no cycle counter for FFTW's planner timing): the patch switches QE's FFTW3 driver to
+  `FFTW_ESTIMATE`. Always benchmark with a timeout.
+- **Benchmarks drift** with machine load and power management (2× within an hour here): compare builds only within one
+  interleaved `bench.py` run.
+- **Don't edit a shell script while it runs**: bash reads it incrementally (a running `build-qe.sh` died of a syntax error).
 
 ## Writing a lesson
 
@@ -183,6 +204,10 @@ lesson uses it for normal modes. The structure card has a ▶ button for any tra
 
 ```js
 ```
+
+Result cards fold when their title (`.card-head h3`) is clicked; App remembers the state per lesson by title text, so
+keep card titles stable (no live numbers in the `h3`; put those in the `.hint`). The left panel's Background and
+Think-about-it sections are `<Fold>`s.
 
 Overlays for pins are drawn by the lesson's View: dashed series in `css(pin.color)`. uPlot needs one shared x array, so
 combine tables with `uPlot.join` and set `spanGaps: true` on series that get null-padded. Band structures are overlaid only

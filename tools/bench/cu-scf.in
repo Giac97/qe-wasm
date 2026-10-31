@@ -1,0 +1,16 @@
+&control
+  calculation = 'scf', tstress = .true.
+/
+&system
+  ibrav = 2, celldm(1) = 6.8314, nat = 1, ntyp = 1, ecutwfc = 30, ecutrho = 240,
+  occupations = 'smearing', smearing = 'mv', degauss = 0.02
+/
+&electrons
+  conv_thr = 1.0d-10
+/
+ATOMIC_SPECIES
+  Cu  63.546  Cu.pz-d-rrkjus.UPF
+ATOMIC_POSITIONS (alat)
+  Cu  0.00  0.00  0.00
+K_POINTS automatic
+  12 12 12  0 0 0

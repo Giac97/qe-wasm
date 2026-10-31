@@ -1,0 +1,17 @@
+&control
+  calculation = 'scf'
+/
+&system
+  ibrav = 2, celldm(1) = 10.6829, nat = 2, ntyp = 2, ecutwfc = 25
+/
+&electrons
+  conv_thr = 1.0d-10
+/
+ATOMIC_SPECIES
+  Ga  69.723  Ga.pz-bhs.UPF
+  As  74.922  As.pz-bhs.UPF
+ATOMIC_POSITIONS (alat)
+  Ga  0.00  0.00  0.00
+  As  0.25  0.25  0.25
+K_POINTS automatic
+  6 6 6  1 1 1

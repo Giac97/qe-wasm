@@ -53,6 +53,8 @@ while [ $# -gt 0 ]; do
     -o) out="$2"; shift ;;
     *.f|*.F|*.f90|*.F90|*.f95|*.F95|*.f03|*.F03|*.f08|*.F08|*.fpp|*.FPP) srcs+=("$1") ;;
     -cpp|-nocpp|-ffree-form|-ffixed-form|-ffree-line-length-*|-ffixed-line-length-*|-fbackslash|-fimplicit-none|-module-dir|-J*) flags+=("$1") ;;
+    # frontend options (e.g. -Xflang -target-feature -Xflang +simd128) are for flang only; emcc gets -msimd128
+    -Xflang) flags+=("$1" "$2"); [ "$2" = +simd128 ] && link+=(-msimd128); shift ;;
     -D*|-U*|-I*) flags+=("$1"); link+=("$1") ;;
     *) flags+=("$1"); link+=("$1") ;;
   esac

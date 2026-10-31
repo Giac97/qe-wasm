@@ -1,3 +1,104 @@
+diff --git a/FFTXlib/src/fft_scalar.FFTW3.f90 b/FFTXlib/src/fft_scalar.FFTW3.f90
+index 8fedf50..caf1ce5 100644
+--- a/FFTXlib/src/fft_scalar.FFTW3.f90
++++ b/FFTXlib/src/fft_scalar.FFTW3.f90
+@@ -168,11 +168,13 @@
+        IF( C_ASSOCIATED(fw_planz( icurrent)) ) CALL fftw_destroy_plan( fw_planz( icurrent) )
+        IF( C_ASSOCIATED(bw_planz( icurrent)) ) CALL fftw_destroy_plan( bw_planz( icurrent) )
+        idir = -1
++       ! wasm build: FFTW_MEASURE plans never finish under WebAssembly (no cycle counter for FFTW to time with),
++       ! so all plans here use FFTW_ESTIMATE; measured to be 1.5x faster than QE's internal FFT anyway
+        fw_planz(icurrent) = fftw_plan_many_dft(1, (/nz/), nsl, c_test, &
+-            (/SIZE(c)/), 1, ldz, cout, (/SIZE(cout)/), 1, ldz, idir, FFTW_MEASURE)
++            (/SIZE(c)/), 1, ldz, cout, (/SIZE(cout)/), 1, ldz, idir, FFTW_ESTIMATE)
+        idir = 1
+        bw_planz(icurrent) = fftw_plan_many_dft(1, (/nz/), nsl, c_test, &
+-            (/SIZE(c)/), 1, ldz, cout, (/SIZE(cout)/), 1, ldz, idir, FFTW_MEASURE)
++            (/SIZE(c)/), 1, ldz, cout, (/SIZE(cout)/), 1, ldz, idir, FFTW_ESTIMATE)
+        !
+        DEALLOCATE(c_test)
+        !
+@@ -325,33 +327,33 @@
+           idir = -1
+           fw_plan(2,icurrent) = fftw_plan_many_dft(1, (/ny/), 1, f_test(1:), &
+                (/ldx*ldy/), ldx, 1, f_test(1:), (/ldx*ldy/), ldx, 1, idir, &
+-               FFTW_MEASURE)
++               FFTW_ESTIMATE)
+           idir =  1
+           bw_plan(2,icurrent) = fftw_plan_many_dft(1, (/ny/), 1, f_test(1:), &
+                (/ldx*ldy/), ldx, 1, f_test(1:), (/ldx*ldy/), ldx, 1, idir, &
+-               FFTW_MEASURE)
++               FFTW_ESTIMATE)
+ 
+           IF( C_ASSOCIATED(fw_plan(1,icurrent)) ) CALL fftw_destroy_plan( fw_plan(1,icurrent) )
+           IF( C_ASSOCIATED(bw_plan(1,icurrent)) ) CALL fftw_destroy_plan( bw_plan(1,icurrent) )
+           idir = -1
+           fw_plan(1,icurrent) = fftw_plan_many_dft(1, (/nx/), ny, f_test(1:), &
+                (/ldx*ldy/), 1, ldx, f_test(1:), (/ldx*ldy/), 1, ldx, idir, &
+-               FFTW_MEASURE)
++               FFTW_ESTIMATE)
+           idir =  1
+           bw_plan(1,icurrent) = fftw_plan_many_dft(1, (/nx/), ny, f_test(1:), &
+                (/ldx*ldy/), 1, ldx, f_test(1:), (/ldx*ldy/), 1, ldx, idir, &
+-               FFTW_MEASURE)
++               FFTW_ESTIMATE)
+        ELSE
+           IF( C_ASSOCIATED(fw_plan( 1, icurrent)) ) CALL fftw_destroy_plan( fw_plan( 1, icurrent) )
+           IF( C_ASSOCIATED(bw_plan( 1, icurrent)) ) CALL fftw_destroy_plan( bw_plan( 1, icurrent) )
+           idir = -1
+           fw_plan(1, icurrent) = fftw_plan_many_dft(2, (/ny, nx/), nzl,&
+                f_test(1:), (/ldy, ldx/), 1, ldx*ldy, f_test(1:), (/ldy, ldx/), 1, ldx*ldy, idir,&
+-               FFTW_MEASURE)
++               FFTW_ESTIMATE)
+           idir = 1
+           bw_plan(1, icurrent) = fftw_plan_many_dft(2, (/ny, nx/), nzl,&
+                f_test(1:), (/ldy, ldx/), 1, ldx*ldy, f_test(1:), (/ldy, ldx/), 1, ldx*ldy, idir,&
+-               FFTW_MEASURE)
++               FFTW_ESTIMATE)
+        END IF
+        !
+        DEALLOCATE(f_test)
+@@ -470,9 +472,9 @@
+        ALLOCATE(f_test,mold=f)
+        !
+        idir = -1
+-       fw_plan(icurrent) = fftw_plan_dft_3d(nz, ny, nx, f_test(1:), f_test(1:), idir, FFTW_MEASURE)
++       fw_plan(icurrent) = fftw_plan_dft_3d(nz, ny, nx, f_test(1:), f_test(1:), idir, FFTW_ESTIMATE)
+        idir =  1
+-       bw_plan(icurrent) = fftw_plan_dft_3d(nz, ny, nx, f_test(1:), f_test(1:), idir, FFTW_MEASURE)
++       bw_plan(icurrent) = fftw_plan_dft_3d(nz, ny, nx, f_test(1:), f_test(1:), idir, FFTW_ESTIMATE)
+        !
+        DEALLOCATE(f_test)
+        !
+@@ -667,22 +669,22 @@ SUBROUTINE cfft3ds (f, nx, ny, nz, ldx, ldy, ldz, howmany, isign, &
+        !
+        idir = -1
+        fw_plan(1, icurrent) = fftw_plan_many_dft(1, (/nx/), ny*nz, f_test(1:), (/ldz, ldy, ldx/), 1, ldx, &
+-            f_test(1:), (/ldz, ldy, ldx/), 1, ldx, idir, FFTW_MEASURE)
++            f_test(1:), (/ldz, ldy, ldx/), 1, ldx, idir, FFTW_ESTIMATE)
+        idir = 1
+        bw_plan(1, icurrent) = fftw_plan_many_dft(1, (/nx/), ny*nz, f_test(1:), (/ldz, ldy, ldx/), 1, ldx, &
+-            f_test(1:), (/ldz, ldy, ldx/), 1, ldx, idir, FFTW_MEASURE)
++            f_test(1:), (/ldz, ldy, ldx/), 1, ldx, idir, FFTW_ESTIMATE)
+        idir = -1
+        fw_plan(2, icurrent) = fftw_plan_many_dft(1, (/ny/), nz, f_test(1:), (/ldz, ldy, ldx/), ldx, ldx*ldy, &
+-            f_test(1:), (/ldz, ldy, ldx/), ldx, ldx*ldy, idir, FFTW_MEASURE)
++            f_test(1:), (/ldz, ldy, ldx/), ldx, ldx*ldy, idir, FFTW_ESTIMATE)
+        idir = 1
+        bw_plan(2, icurrent) = fftw_plan_many_dft(1, (/ny/), nz, f_test(1:), (/ldz, ldy, ldx/), ldx, ldx*ldy, &
+-            f_test(1:), (/ldz, ldy, ldx/), ldx, ldx*ldy, idir, FFTW_MEASURE)
++            f_test(1:), (/ldz, ldy, ldx/), ldx, ldx*ldy, idir, FFTW_ESTIMATE)
+        idir = -1
+        fw_plan(3, icurrent) = fftw_plan_many_dft(1, (/nz/), 1, f_test(1:), (/ldz, ldy, ldx/), ldx*ldy, 1, &
+-            f_test(1:), (/ldz, ldy, ldx/), ldx*ldy, 1, idir, FFTW_MEASURE)
++            f_test(1:), (/ldz, ldy, ldx/), ldx*ldy, 1, idir, FFTW_ESTIMATE)
+        idir = 1
+        bw_plan(3, icurrent) = fftw_plan_many_dft(1, (/nz/), 1, f_test(1:), (/ldz, ldy, ldx/), ldx*ldy, 1, &
+-            f_test(1:), (/ldz, ldy, ldx/), ldx*ldy, 1, idir, FFTW_MEASURE)
++            f_test(1:), (/ldz, ldy, ldx/), ldx*ldy, 1, idir, FFTW_ESTIMATE)
+        !
+        DEALLOCATE(f_test)
+        !
 diff --git a/FFTXlib/src/fft_stick.c b/FFTXlib/src/fft_stick.c
 index be62373..fcaffcc 100644
 --- a/FFTXlib/src/fft_stick.c

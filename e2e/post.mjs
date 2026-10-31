@@ -70,6 +70,23 @@ await page.keyboard.insertText(text.replace(/Si\.pz-vbc\.UPF/, 'Si.lab.UPF'));
 err = await run();
 check(/Si\.pz-vbc\.UPF/.test(text) && !err, `sandbox runs with the generated Si.lab.UPF ${err || ''}`);
 
+// 5. pseudopotential generator: Fe PAW recipe (PBE), widen one radius, generate, check the file and the plots
+await page.goto(url + '#ppgen');
+await page.waitForSelector('.ptable-f .pt:not(.none)');
+await page.click('.ptable-f .pt:text-is("Fe")');
+const recipes = await page.$$eval('.recipe', (rs) => rs.map((r) => r.textContent));
+await page.click('.recipe >> nth=0');
+await page.fill('.cards-table tbody tr:nth-child(5) td:nth-child(5) input', '1.6');
+await page.dispatchEvent('.cards-table tbody tr:nth-child(5) td:nth-child(5) input', 'change');
+const gen = await page.$eval('.cards-table tbody tr:nth-child(5) td:nth-child(5) input', (e) => e.value);
+err = await run();
+const ft = await page.$$eval('.tile', (ts) => Object.fromEntries(ts.map((x) => [x.querySelector('.tile-label').textContent, x.querySelector('.tile-value').textContent])));
+check(recipes.length === 4 && gen === '1.6' && !err && /Fe\.pbe-spn-kjpaw/.test(ft['File'] || '') && /^\d+ \/ \d+/.test(ft['Suggested cutoffs'] || '') && ft['Ghost states'] === 'none',
+  `ppgen Fe: ${recipes.length} recipes, file ${ft['File']}, cutoffs ${ft['Suggested cutoffs']}, ghosts ${ft['Ghost states']} ${err || ''}`);
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Download")')]);
+check(/\.UPF$/.test(dl.suggestedFilename()), `download offered: ${dl.suggestedFilename()}`);
+await page.screenshot({ path: out + 'post-ppgen.png' });
+
 console.log(problems.length ? 'page errors: ' + problems.join('; ') : 'no page errors');
 console.log(fails.length ? `${fails.length} FAILED` : 'post ok');
 await browser.close();
