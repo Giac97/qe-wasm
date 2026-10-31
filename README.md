@@ -37,7 +37,7 @@ Twelve guided lessons in four groups, plus a sandbox. Most lessons offer several
 | 10 | Vibrations | H₂O, CO, Si, C | frozen-phonon force constants, normal modes (animated), Γ optical phonons |
 | 11 | Molecular dynamics | H₂O, CO | Verlet MD on the DFT surface, energy conservation vs time step, frequency from the trajectory |
 | | **Under the hood** | | |
-| 12 | Build a pseudopotential | Si, C, Al | `ld1.x`: all-electron atom, Troullier–Martins pseudisation with your r_c, log-derivatives (ghosts), transferability tests, then the crystal's cutoff convergence with the new file |
+| 12 | Build a pseudopotential | Si, C, Al | `ld1.x`: all-electron atom, Troullier–Martins pseudisation with your r_c, log-derivatives (ghosts), transferability tests, the plane-wave content of true vs pseudo orbitals, potentials, charges and levels, then the crystal's cutoff convergence with the new file |
 | | **Tools** | | |
 | ⚙ | Pseudopotential generator | H … Pu | any element from one of 308 [pslibrary](https://github.com/dalcorso/pslibrary) 1.0.0 recipes (US/PAW, LDA/PBE/PBEsol); edit radii, energies, local potential, core correction or the raw `ld1.x` input; orbitals, log-derivatives, suggested cutoffs; download the `.UPF` or use it in the sandbox |
 | | **Free play** | | |

@@ -35,16 +35,16 @@
 - [x] **M10** Tests and docs: `make test`, `make e2e` (`e2e/all.sh`), `make bench`; README with screenshots
       (`e2e/screenshots.mjs` → `docs/img`), speed table, testing section; layout: foldable Background / questions and
       result cards.
+- [x] **M12** Pseudopotential views (lesson 12 and the generator, `components/PseudoViews.jsx`): plane-wave content of every
+      valence orbital, AE vs PS, with the cutoff marked (Si 3s: 10 vs 370 Ry for 99.9 % of the norm); local potential next to
+      −2Z_val/r and −2Z/r; projectors; AE/PS valence, core and partial-core charges; atomic levels with the core greyed out.
+      Not done: ld1.x's Bessel-basis test as a curve (idea 5).
 
 Verification at this point (`make e2e`): 47 lesson × system slots in headless Chrome within their windows, plus the pins,
 Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (dark mode, phone, Stop, errors) scripts and
 33 unit tests; `make compare` 211/229 agree, 0 differ; `tools/compare-post.py` clean.
 
 ### Next
-- [ ] **M12 · More pseudopotential views (proposed 2026-10-31, for the ld1.x lesson and the generator):** (1) |χ(q)|² of the
-      pseudo-orbitals/projectors with the √ecut cutoff marked (why r_c sets the cutoff), (2) screened V_l(r) per channel next to
-      −2Z/r, (3) AE vs PS valence charge with the (partial) core charge of the NLCC, (4) an atomic level diagram with the
-      removed core states greyed out, (5) ld1.x's Bessel-basis cutoff test as a curve. Recommended order 1, 2, 3.
 - [ ] **Not started:** I13 combined binary, I15/I16 offline + result cache, I1/I3/I4 (not selected).
 
 ### Open questions (need a decision or a source)
@@ -67,6 +67,12 @@ Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (
    lesson, then add windows to `e2e/expect.mjs`. Cite reference values from pages actually read; never from memory.
 
 ## Milestone log
+
+**M12 done.** Pseudopotential views. The plane-wave content is computed in JS (`qe/radial.js`): spherical Bessel transform of
+r·χ(r) on ld1.x's radial grid, missing norm 1 − (2/π)∫₀^√E f(q)² q² dq / ∫χ² dr; tested against the analytic Gaussian
+and against Si (pseudo 3s 10 Ry, all-electron 370 Ry; C 2p 30 vs 45 Ry, which is why carbon stays hard). Power series for
+j_l(x) below x = 1: the closed form for l = 3 loses all digits to cancellation there. ld1.x's own `*.q` files were not used:
+they damp the tails and stop at 100 Ry. `qe/upf.js` reads UPF v2 (local potential, projectors, charges, NLCC).
 
 **M9 done.** Faster engine; profile first (V8 `--cpu-prof` on a `--profiling-funcs` build): QE's internal FFTW codelets took
 50–60 % of k-point runs, reference `zgemm` 15–20 %, `qvan2` 28 % of the ultrasoft Γ run.

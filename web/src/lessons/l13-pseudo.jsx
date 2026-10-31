@@ -8,6 +8,7 @@ import { pwInput } from '../systems/index.js';
 import { userPseudos } from '../engine/engine.js';
 import { Tiles, fmt } from './common.jsx';
 import { convergedAt } from './l2-cutoff.jsx';
+import { PseudoViews } from '../components/PseudoViews.jsx';
 
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -109,6 +110,11 @@ export default {
         <b> ghost state</b>, a spurious bound state that ruins any solid. The <b>transferability test</b> compares excitation energies
         of the atom (moving electrons from s to p, or removing them) between the all-electron and the pseudo atom.
       </p>
+      <p>
+        Below the results, the <b>plane-wave content</b> of each orbital shows directly why r<sub>c</sub> sets the cutoff: the share of
+        the orbital that plane waves above an energy E would have to carry, for the true and the pseudo orbital. The potentials,
+        projectors, charges and atomic levels show what was replaced and what was kept.
+      </p>
     </>
   ),
   questions: [
@@ -118,6 +124,7 @@ export default {
     'Make r_c very small. The transferability gets better, but what does it cost? Is there a lower limit (look at the core orbitals)?',
     'Switch the local channel from p to s. Does a ghost appear? Which test configuration gets worse, and why?',
     'The tests only change the atom. What, in a crystal, is not tested this way (think of bond lengths, pressure)?',
+    'In the plane-wave plot, why does the all-electron 2s of carbon need far more plane waves than the 2p, while the pseudo-orbitals need similar amounts?',
   ],
   steps: (values, sys, input) => plan(values, sys, input),
   async execute(ctx) {
@@ -132,6 +139,7 @@ export default {
       levels: readLevels(log),
       rcut: { [at.states[0][0]]: +(log.match(/Wfc\s+\dS\s+rcut=\s*(\S+)/)?.[1] ?? ctx.values.rcs), local: +(log.match(/rcloc =\s*(\S+)/)?.[1] ?? NaN) },
       wfc: out['aeps.wfc'] ? readPsWfc(out['aeps.wfc']) : null,
+      aewfc: out['ae.wfc'] || null,
       logAE: out['ae.dlog'] ? readLogder(out['ae.dlog']) : null,
       logPS: out['aeps.dlog'] ? readLogder(out['aeps.dlog']) : null,
       tests: runs[1].outputs?.['ts.test'] ? readTest(runs[1].outputs['ts.test']) : [],
@@ -262,6 +270,8 @@ function PseudoView({ data, system, pins = [] }) {
           })} />
         </div>
       </div>
+      <PseudoViews upf={data.upf} ps={data.wfc} aeWfc={data.aewfc} levels={data.levels} zed={at.zed}
+        ecut={conv} ecutLabel="the crystal's 1 mRy/atom cutoff" />
     </>
   );
 }

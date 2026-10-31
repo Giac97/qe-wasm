@@ -58,6 +58,9 @@ await page.waitForSelector('.btn.run');
 err = await run();
 const ghost = await page.$eval('.tile:has(.tile-label:text-is("Ghost states")) .tile-value', (e) => e.textContent).catch(() => null);
 check(!err && ghost === 'none' && await page.$('.card:has(h3:has-text("Radial wavefunctions")) canvas'), `pseudo/Si: ld1.x → pw.x, ghosts: ${ghost} ${err || ''}`);
+const pw3s = await page.$eval('.tile:has(.tile-label:has-text("3S: 99.9"))', (t) => [t.querySelector('.tile-value').textContent, t.querySelector('.tile-sub')?.textContent || '']).catch(() => null);
+check(pw3s && parseFloat(pw3s[0]) < 20 && /all-electron 3S: \d{3}/.test(pw3s[1]) && await page.$('.card:has(h3:has-text("Atomic levels")) svg'),
+  `pseudo/Si plane-wave content: PS 3s ${pw3s?.[0]}, ${pw3s?.[1]}`);
 await page.click('button:has-text("Use it in the sandbox")');
 await page.goto(url + '#sandbox');
 await page.waitForSelector('.mode-bar');
@@ -85,6 +88,8 @@ check(recipes.length === 4 && gen === '1.6' && !err && /Fe\.pbe-spn-kjpaw/.test(
   `ppgen Fe: ${recipes.length} recipes, file ${ft['File']}, cutoffs ${ft['Suggested cutoffs']}, ghosts ${ft['Ghost states']} ${err || ''}`);
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Download")')]);
 check(/\.UPF$/.test(dl.suggestedFilename()), `download offered: ${dl.suggestedFilename()}`);
+const chLegend = await page.$$eval('.card:has(h3:has-text("Charges")) .u-legend .u-label', (ls) => ls.map((l) => l.textContent));
+check(chLegend.some((l) => /partial core/.test(l)) && chLegend.some((l) => /AE core/.test(l)), `ppgen Fe charges: ${chLegend.join(', ')}`);
 await page.screenshot({ path: out + 'post-ppgen.png' });
 
 console.log(problems.length ? 'page errors: ' + problems.join('; ') : 'no page errors');

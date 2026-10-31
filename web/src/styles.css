@@ -82,8 +82,14 @@ a { color: var(--accent); }
 
 .course { display: flex; flex-direction: column; gap: 14px; }
 .group { display: flex; flex-direction: column; gap: 1px; }
-.group-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 8px 4px; font-size: 10.5px;
-  font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--faint); }
+.group-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 8px; font-size: 10.5px; background: none; border: 0;
+  border-radius: 6px; cursor: pointer; text-align: left; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--faint); font-family: var(--sans); }
+.group-head:hover { color: var(--text); background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.group-head .chev { font-size: 9px; width: 10px; color: var(--faint); }
+.group-title { flex: 1; }
+.group-bar { height: 2px; margin: 0 8px 5px 24px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.group-bar i { display: block; height: 100%; background: var(--green); transition: width .3s; }
+.group.closed .group-bar { margin-bottom: 2px; }
 .group-progress { font-family: var(--mono); font-weight: 600; letter-spacing: 0; }
 .group-progress.complete { color: var(--green); }
 .lesson {
@@ -476,3 +482,11 @@ table.modes tbody tr:hover td { background: var(--hover); }
 .right .card.folded .card-head { margin-bottom: 0; }
 .right .card.folded { align-self: start; }
 .ppgen .hint, .ppgen p { white-space: normal; overflow-wrap: anywhere; }
+
+/* atomic level diagram (PseudoViews) */
+.levels line { stroke-width: 2; }
+.levels .lv-val line { stroke: var(--accent); }
+.levels .lv-core line { stroke: var(--faint); }
+.levels text { font: 10.5px var(--mono); fill: var(--muted); }
+.levels .lv-core text { fill: var(--faint); }
+.card-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); white-space: normal; }

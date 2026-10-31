@@ -85,6 +85,16 @@ function Sidebar({ current, onPick, done, engineState }) {
   const [menuOpen, setMenuOpen] = useState(false);   // phones: the course list is a drop-down
   const cur = lessons[current];
   const pickAndClose = (i) => { onPick(i); setMenuOpen(false); };
+  // collapsed groups, remembered across visits (best effort: storage may be unavailable)
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem('pwlab.sidebar.collapsed') || '[]')); } catch { return new Set(); }
+  });
+  const toggleGroup = (title) => setCollapsed((c) => {
+    const n = new Set(c);
+    n.has(title) ? n.delete(title) : n.add(title);
+    try { localStorage.setItem('pwlab.sidebar.collapsed', JSON.stringify([...n])); } catch { /* private mode */ }
+    return n;
+  });
   return (
     <aside class={'sidebar' + (menuOpen ? ' menu-open' : '')}>
       <div class="brand">
@@ -103,15 +113,21 @@ function Sidebar({ current, onPick, done, engineState }) {
         {GROUPS.map((g) => {
           const items = g.ids.map((id) => lessons.findIndex((l) => l.id === id));
           const nDone = g.ids.filter((id) => done[id]).length;
+          const closed = collapsed.has(g.title);
+          const multi = g.ids.length > 1;
           return (
-            <section class="group">
-              <div class="group-head">
-                <span>{g.title}</span>
-                {g.ids.length > 1 && <span class={'group-progress' + (nDone === g.ids.length ? ' complete' : '')}>{nDone}/{g.ids.length}</span>}
-              </div>
+            <section class={'group' + (closed ? ' closed' : '')}>
+              <button class="group-head" onClick={() => toggleGroup(g.title)} aria-expanded={!closed} title={closed ? 'Show the lessons' : 'Hide the lessons'}>
+                <span class="chev">{closed ? '▸' : '▾'}</span>
+                <span class="group-title">{g.title}</span>
+                {multi && <span class={'group-progress' + (nDone === g.ids.length ? ' complete' : '')}>{nDone}/{g.ids.length}</span>}
+              </button>
+              {multi && <div class="group-bar" aria-hidden="true"><i style={{ width: `${(100 * nDone) / g.ids.length}%` }} /></div>}
               {items.map((i) => {
                 const l = lessons[i];
                 const active = i === current;
+                // a collapsed group still shows the lesson you are in
+                if (closed && !active) return null;
                 return (
                   <button class={'lesson' + (active ? ' active' : '')} onClick={() => pickAndClose(i)} title={l.short} aria-current={active ? 'page' : undefined}>
                     <span class={'lesson-num' + (done[l.id] ? ' done' : '')}>{badge(l, i)}</span>

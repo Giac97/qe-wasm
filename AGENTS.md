@@ -58,6 +58,7 @@ the host has no wasm flang or emcc. The e2e scripts use the host's `/usr/bin/goo
 | `tools/compare-native.py` | runs every single-step `test-suite/pw_*` input natively and in wasm, compares E/F/P/E_F |
 | `wasm/flang_wasm_shims.c`, `wasm/wrap.syms` | ABI adapters for the toolchain's quirks (see below) |
 | `web/src/engine/` | `worker.js` runs QE programs in a module Web Worker (pw.x at start, others compiled on first use); `engine.js` is the main-thread API (`engine.run(steps)`, `engine.cancel()`) |
+| `web/src/qe/upf.js`, `web/src/qe/radial.js`, `web/src/components/PseudoViews.jsx` | UPF v2 reader; Bessel transforms / plane-wave content; the shared pseudopotential views (lesson 12 + generator) |
 | `web/src/qe/ld1.js` | ld1.x readers: orbital tables, log-derivatives (+ pole count for ghosts), transferability tests, Bessel test, AE levels |
 | `web/src/qe/projwfc.js`, `cube.js`, `isosurface.js` | projwfc.x `filproj` reader + channels (PDOS via `gaussianDos({proj})`); cube reader + periodic sampling; marching-tetrahedra isosurface |
 | `web/src/components/DensitySlice.jsx` | density colour map on a plane with the atoms in it (lesson 1); `StructureView` takes `density` (a cube) for the isosurface |

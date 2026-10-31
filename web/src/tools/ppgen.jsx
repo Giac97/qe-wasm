@@ -7,6 +7,7 @@ import { setParam } from '../qe/input.js';
 import { readPsWfc, readLogder, poles, readLevels } from '../qe/ld1.js';
 import { userPseudos } from '../engine/engine.js';
 import { Tiles, fmt } from '../lessons/common.jsx';
+import { PseudoViews } from '../components/PseudoViews.jsx';
 
 // rows 7–9: Fr, Ra and the f-block (pslibrary has recipes for La–Lu and Ac–Pu)
 const EXTRA = 'Fr:7:1 Ra:7:2 La:9:3 Ce:9:4 Pr:9:5 Nd:9:6 Pm:9:7 Sm:9:8 Eu:9:9 Gd:9:10 Tb:9:11 Dy:9:12 Ho:9:13 Er:9:14 Tm:9:15 Yb:9:16 Lu:9:17 '
@@ -244,6 +245,8 @@ function View({ data, input }) {
           scales: { x: { time: false } }, axes: [axis('E (Ry)'), axis('ψ′/ψ', { size: 56 })], series: lSeries,
         })} />
       </div>
+      <PseudoViews upf={data.upf} ps={data.wfc} aeWfc={data.aewfc} levels={data.levels} zed={data.zed}
+        ecut={data.cutoffs?.wfc ?? null} ecutLabel="ld1.x's suggested ecutwfc" />
     </>
   );
 }
@@ -275,6 +278,8 @@ export default {
       cutoffs: Number.isFinite(sugg('wavefunctions')) ? { wfc: sugg('wavefunctions'), rho: sugg('charge density') } : null,
       levels: readLevels(log),
       wfc: out['aeps.wfc'] ? readPsWfc(out['aeps.wfc']) : null,
+      aewfc: out['ae.wfc'] || null,
+      zed: parseFloat(value(ctx.input, 'zed') || '') || null,
       logAE: out['ae.dlog'] ? readLogder(out['ae.dlog']) : null,
       logPS: out['aeps.dlog'] ? readLogder(out['aeps.dlog']) : null,
       rlderiv: +(value(ctx.input, 'rlderiv') || 0),
