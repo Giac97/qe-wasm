@@ -1,0 +1,42 @@
+{
+ "_comment": "Pseudopotential sets mirrored into web/public/pseudo-library by tools/fetch-pseudos.py. Licence facts: docs/PSEUDO-LICENSES.md.",
+ "sets": [
+  {
+   "id": "sssp-1.3.0-pbe-efficiency",
+   "title": "SSSP 1.3.0 PBE efficiency",
+   "functional": "PBE",
+   "record": "https://archive.materialscloud.org/records/rcyfm-68h65",
+   "files_api": "https://archive.materialscloud.org/api/records/rcyfm-68h65/files",
+   "doi": "10.24435/materialscloud:f3-ym",
+   "tarball": "SSSP_1.3.0_PBE_efficiency.tar.gz",
+   "metadata": "SSSP_1.3.0_PBE_efficiency.json",
+   "license_file": "LICENSE.txt",
+   "citation": "G. Prandini, A. Marrazzo, I. E. Castelli, N. Mounet, N. Marzari, npj Computational Materials 4, 72 (2018)",
+   "citation_doi": "10.1038/s41524-018-0127-2",
+   "exclude_families": ["MalteSachs", "Wentzcovitch"],
+   "max_z": 83,
+   "families": {
+    "100US": "pslibrary-1.0.0", "100PAW": "pslibrary-1.0.0", "100PAW-low": "pslibrary-1.0.0",
+    "031US": "pslibrary-0.3.1", "031PAW": "pslibrary-0.3.1",
+    "GBRV-1.2": "gbrv", "GBRV-1.4": "gbrv", "GBRV-1.5": "gbrv",
+    "SG15": "sg15", "SG15-1.1": "sg15",
+    "Dojo": "pseudodojo",
+    "THEOS": "sssp-default"
+   }
+  }
+ ],
+ "sources": {
+  "pslibrary-1.0.0": { "name": "pslibrary 1.0.0", "license": "GPL-2.0-or-later", "license_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html",
+                       "reference": "A. Dal Corso, Comput. Mater. Sci. 95, 337 (2014)", "doi": "10.1016/j.commatsci.2014.07.043" },
+  "pslibrary-0.3.1": { "name": "pslibrary 0.3.1", "license": "GPL-2.0-or-later", "license_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html",
+                       "reference": "E. Küçükbenli et al., arXiv:1404.3015" },
+  "gbrv":            { "name": "GBRV", "license": "GPL-3.0", "license_url": "https://www.gnu.org/licenses/gpl-3.0.en.html",
+                       "reference": "K. F. Garrity, J. W. Bennett, K. M. Rabe, D. Vanderbilt, Comput. Mater. Sci. 81, 446 (2014)", "doi": "10.1016/j.commatsci.2013.08.053" },
+  "sg15":            { "name": "SG15", "license": "CC-BY-SA-4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+                       "reference": "M. Schlipf, F. Gygi, Comp. Phys. Comm. 196, 36 (2015)", "doi": "10.1016/j.cpc.2015.05.011" },
+  "pseudodojo":      { "name": "PseudoDojo", "license": "CC-BY-4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+                       "reference": "M. J. van Setten et al., arXiv:1710.10138 (2017)" },
+  "sssp-default":    { "name": "SSSP (THEOS)", "license": "CC-BY-4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+                       "reference": "SSSP record default licence (LICENSE.txt)" }
+ }
+}

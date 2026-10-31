@@ -1,0 +1,97 @@
+{
+ "_comment": "Plane-wave cutoffs (Ry) per pseudopotential: low / normal / high for ecutwfc; ecutrho = dual * ecutwfc (default 4 for NC, 8 for US/PAW). 'normal' targets total-energy convergence to ~1 mRy/atom. Entries with 'measured' were set from the cutoff lesson (k = 4-6, reference at the top of the scan, 2026-10-30); the others are provisional estimates.",
+ "Al.pz-vbc.UPF": {
+  "low": 14,
+  "normal": 20,
+  "high": 30,
+  "note": "von Barth–Car",
+  "measured": "1 mRy/atom from 20 Ry"
+ },
+ "As.pz-bhs.UPF": {
+  "low": 16,
+  "normal": 20,
+  "high": 28,
+  "note": "Bachelet–Hamann–Schlüter"
+ },
+ "B.pz-vbc.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "von Barth–Car"
+ },
+ "C.pz-rrkjus.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "RRKJ ultrasoft"
+ },
+ "C.pz-vbc.UPF": {
+  "low": 60,
+  "normal": 90,
+  "high": 120,
+  "note": "von Barth–Car; hard: first-row element",
+  "measured": "1 mRy/atom from 90 Ry; pressure to 1 kbar only at 120 Ry"
+ },
+ "Cu.pz-d-rrkjus.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "RRKJ ultrasoft, 3d in valence",
+  "measured": "1 mRy/atom from 25 Ry (ecutrho = 8x)"
+ },
+ "Fe.pz-nd-rrkjus.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "RRKJ ultrasoft, 3d in valence"
+ },
+ "Ga.pz-bhs.UPF": {
+  "low": 16,
+  "normal": 20,
+  "high": 28,
+  "note": "Bachelet–Hamann–Schlüter, no semicore d"
+ },
+ "Ge.pz-bhs.UPF": {
+  "low": 16,
+  "normal": 20,
+  "high": 28,
+  "note": "Bachelet–Hamann–Schlüter, no semicore d"
+ },
+ "H.pz-vbc.UPF": {
+  "low": 20,
+  "normal": 25,
+  "high": 35,
+  "note": "von Barth–Car"
+ },
+ "Mg.pz-n-vbc.UPF": {
+  "low": 20,
+  "normal": 25,
+  "high": 35,
+  "note": "von Barth–Car, nonlinear core correction"
+ },
+ "N.pz-rrkjus.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "RRKJ ultrasoft"
+ },
+ "Ni.pz-nd-rrkjus.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "RRKJ ultrasoft, 3d in valence"
+ },
+ "O.pz-rrkjus.UPF": {
+  "low": 25,
+  "normal": 30,
+  "high": 40,
+  "note": "RRKJ ultrasoft"
+ },
+ "Si.pz-vbc.UPF": {
+  "low": 16,
+  "normal": 28,
+  "high": 40,
+  "note": "von Barth–Car",
+  "measured": "1 mRy/atom from 28 Ry"
+ }
+}

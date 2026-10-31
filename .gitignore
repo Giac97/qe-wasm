@@ -1,0 +1,12 @@
+/build/
+/src/
+/downloads/
+/pseudo/
+/.emcache/
+/.home/
+/scratch/
+node_modules/
+/web/dist/
+/web/public/qe/
+/e2e/shots/
+/web/public/pseudo-library/

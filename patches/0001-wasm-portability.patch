@@ -1,0 +1,279 @@
+diff --git a/FFTXlib/src/fft_stick.c b/FFTXlib/src/fft_stick.c
+index be62373..fcaffcc 100644
+--- a/FFTXlib/src/fft_stick.c
++++ b/FFTXlib/src/fft_stick.c
+@@ -13,55 +13,55 @@
+ #include "fftw_dp.h"
+ #include "fftw_sp.h"
+ 
+-int create_plan_1d (fftw_plan *p, int *n, int *idir)
++void create_plan_1d (fftw_plan *p, int *n, int *idir)
+ {
+    fftw_direction dir = ( (*idir < 0) ? FFTW_FORWARD : FFTW_BACKWARD ); 
+    *p = qe_fftw_create_plan(*n, dir, FFTW_ESTIMATE | FFTW_IN_PLACE);
+    if( *p == NULL ) fprintf(stderr," *** CREATE_PLAN: warning empty plan ***\n");
+ /*   printf(" pointer size = %d, value = %d\n", sizeof ( *p ), *p ); */
+-   return 0;
++   return;
+ }
+ 
+-int float_create_plan_1d(float_fftw_plan* p, int* n, int* idir)
++void float_create_plan_1d(float_fftw_plan* p, int* n, int* idir)
+ {
+ 	fftw_direction dir = ((*idir < 0) ? FFTW_FORWARD : FFTW_BACKWARD);
+ 	*p = qe_float_fftw_create_plan(*n, dir, FFTW_ESTIMATE | FFTW_IN_PLACE);
+ 	if (*p == NULL) fprintf(stderr, " *** CREATE_PLAN: warning empty plan ***\n");
+ 	/*   printf(" pointer size = %d, value = %d\n", sizeof ( *p ), *p ); */
+-	return 0;
++	return;
+ }
+ 
+-int destroy_plan_1d (fftw_plan *p)
++void destroy_plan_1d (fftw_plan *p)
+ {
+    if ( *p != NULL ) qe_fftw_destroy_plan(*p);
+    else fprintf(stderr," *** DESTROY_PLAN: warning empty plan ***\n");
+-   return 0;
++   return;
+ }
+ 
+-int float_destroy_plan_1d(float_fftw_plan* p)
++void float_destroy_plan_1d(float_fftw_plan* p)
+ {
+ 	if (*p != NULL) qe_float_fftw_destroy_plan(*p);
+ 	else fprintf(stderr, " *** DESTROY_PLAN: warning empty plan ***\n");
+-	return 0;
++	return;
+ }
+ 
+-int create_plan_2d (fftwnd_plan *p, int *n, int *m, int *idir)
++void create_plan_2d (fftwnd_plan *p, int *n, int *m, int *idir)
+ {
+    fftw_direction dir = ( (*idir < 0) ? FFTW_FORWARD : FFTW_BACKWARD );
+    *p = qe_fftw2d_create_plan(*m, *n, dir, FFTW_ESTIMATE | FFTW_IN_PLACE);
+    if( *p == NULL ) fprintf(stderr," *** CREATE_PLAN_2D: warning empty plan ***\n");
+ /*   printf(" pointer size = %d, value = %d\n", sizeof ( *p ), *p ); */
+-   return 0;
++   return;
+ }
+ 
+-int destroy_plan_2d (fftwnd_plan *p)
++void destroy_plan_2d (fftwnd_plan *p)
+ {
+    if ( *p != NULL ) qe_fftwnd_destroy_plan(*p);
+    else fprintf(stderr," *** DESTROY_PLAN_2D: warning empty plan ***\n");
+-   return 0;
++   return;
+ }
+ 
+-int create_plan_3d (fftwnd_plan *p, int *n, int *m, int *l, int *idir)
++void create_plan_3d (fftwnd_plan *p, int *n, int *m, int *l, int *idir)
+ {
+    fftw_direction dir = ( (*idir < 0) ? FFTW_FORWARD : FFTW_BACKWARD );
+    *p = qe_fftw3d_create_plan(*l, *m, *n, dir, FFTW_ESTIMATE | FFTW_IN_PLACE);
+@@ -70,19 +70,19 @@ int create_plan_3d (fftwnd_plan *p, int *n, int *m, int *l, int *idir)
+ 	fprintf(stderr," *** input was (n,m,l,dir): %d %d %d %d ***\n", *l, *m, *n, *idir);
+    }
+ /*   printf(" pointer size = %d, value = %d\n", sizeof ( *p ), *p ); */
+-   return 0;
++   return;
+ }
+ 
+-int destroy_plan_3d (fftwnd_plan *p)
++void destroy_plan_3d (fftwnd_plan *p)
+ 
+ {
+    if ( *p != NULL ) qe_fftwnd_destroy_plan(*p);
+    else fprintf(stderr," *** DESTROY_PLAN_3D: warning empty plan ***\n");
+-   return 0;
++   return;
+ }
+ 
+ 
+-int fft_x_stick
++void fft_x_stick
+ (fftw_plan *p, FFTW_COMPLEX *a, int *nx, int *ny, int *nz, int *ldx, int *ldy )
+ {
+ 
+@@ -103,49 +103,49 @@ int fft_x_stick
+      /* trasform  along x */
+      fftw(*p,xhowmany,&a[i*bigstride],xstride,xidist,0,0,0);
+    }
+-   return 0;
++   return;
+ }
+ 
+-int fft_y_stick
++void fft_y_stick
+    (fftw_plan *p, FFTW_COMPLEX *a, int *ny, int *ldx )
+ {
+    fftw(*p, 1, a, (*ldx), 1, 0, 0, 0);
+-   return 0;
++   return;
+ }
+ 
+ 
+-int fft_z_stick
++void fft_z_stick
+    (fftw_plan *p, FFTW_COMPLEX *zstick, int *ldz, int *nstick_l)
+ {
+    int howmany, idist;
+    howmany = (*nstick_l) ;
+    idist   = (*ldz);
+    fftw(*p, howmany, zstick, 1, idist, 0, 0, 0);
+-   return 0;
++   return;
+ }
+ 
+-int fftw_inplace_drv_1d
++void fftw_inplace_drv_1d
+    (fftw_plan *p, int *nfft, FFTW_COMPLEX *a, int *inca, int *idist)
+ {
+    fftw(*p, (*nfft), a, (*inca), (*idist), 0, 0, 0);
+-   return 0;
++   return;
+ }
+ 
+-int fftw_inplace_drv_2d
++void fftw_inplace_drv_2d
+   ( fftwnd_plan *p, int *nfft, FFTW_COMPLEX *a, int *inca, int *idist)
+ {
+    fftwnd( *p, (*nfft), a, (*inca), (*idist), 0, 0, 0 );
+-   return 0;
++   return;
+ }
+ 
+-int fftw_inplace_drv_3d
++void fftw_inplace_drv_3d
+    ( fftwnd_plan *p, int *nfft, FFTW_COMPLEX *a, int *inca, int *idist)
+ {
+    fftwnd( *p, (*nfft), a, (*inca), (*idist), 0, 0, 0 );
+-   return 0;
++   return;
+ }
+ 
+-int fft_x_stick_single
++void fft_x_stick_single
+ (fftw_plan *p, FFTW_COMPLEX *a, int *nx, int *ny, int *nz, int *ldx, int *ldy )
+ {
+ 
+@@ -159,22 +159,22 @@ int fft_x_stick_single
+ 
+    fftw(*p,xhowmany,a,xstride,xidist,0,0,0);
+ 
+-   return 0;
++   return;
+ }
+ 
+ 
+-int fft_z_stick_single (fftw_plan *p, FFTW_COMPLEX *a, int *ldz)
++void fft_z_stick_single (fftw_plan *p, FFTW_COMPLEX *a, int *ldz)
+ {
+   fftw(*p, 1,a, 1, 0, 0, 0, 0);
+ 
+-  return 0;
++  return;
+ }
+ 
+-int float_fft_z_stick_single(float_fftw_plan* p, FFTW_FLOAT_COMPLEX* a, int* ldz)
++void float_fft_z_stick_single(float_fftw_plan* p, FFTW_FLOAT_COMPLEX* a, int* ldz)
+ {
+ 	float_fftw(*p, 1, a, 1, 0, 0, 0, 0);
+ 
+-	return 0;
++	return;
+ }
+ 
+ /* Computing the N-Dimensional FFT 
+diff --git a/PW/src/fcp_relaxation.f90 b/PW/src/fcp_relaxation.f90
+index 254dd0e..7f454b7 100644
+--- a/PW/src/fcp_relaxation.f90
++++ b/PW/src/fcp_relaxation.f90
+@@ -409,7 +409,7 @@ CONTAINS
+     !
+     ! ... estimated capacitance
+     !
+-    CALL fcp_capacitance(capacitance, -1.0_DP)
++    CALL fcp_capacitance(capacitance)
+     !
+     IF (capacitance > eps4) THEN
+        !
+diff --git a/PW/src/init_run.f90 b/PW/src/init_run.f90
+index 938c089..930eefc 100644
+--- a/PW/src/init_run.f90
++++ b/PW/src/init_run.f90
+@@ -176,7 +176,7 @@ SUBROUTINE init_run()
+   !
+   CALL wfcinit()
+   !
+-  IF(use_wannier) CALL wannier_init()
++  IF(use_wannier) CALL wannier_init(.false.)
+   !
+ #if defined(__MPI)
+   ! Cleanup PAW arrays that are only used for init
+diff --git a/PW/src/move_ions.f90 b/PW/src/move_ions.f90
+index 30cb399..455d99b 100644
+--- a/PW/src/move_ions.f90
++++ b/PW/src/move_ions.f90
+@@ -127,7 +127,7 @@ SUBROUTINE move_ions( idone, ions_status, optimizer_failed )
+         IF ( lfcp ) THEN
+            relec = nelec
+            felec = (ef - fcp_mu)
+-           CALL fcp_capacitance( capacitance, -1.0_DP )
++           CALL fcp_capacitance( capacitance )
+            tot_charge_ = tot_charge
+            !
+            ! Make hessian for FCP
+diff --git a/UtilXlib/cptimer.c b/UtilXlib/cptimer.c
+index b5a910d..70c9ec5 100644
+--- a/UtilXlib/cptimer.c
++++ b/UtilXlib/cptimer.c
+@@ -13,6 +13,7 @@
+ #include <sys/time.h>
+ #include <sys/resource.h>
+ #include <unistd.h>
++#include <time.h>
+ #endif
+ 
+ #if defined(_WIN32)
+@@ -76,6 +77,9 @@ double scnds ( )
+         cpu.ft = ut;
+         sec = cpu.ui * 0.0000001;
+     }
++#elif defined(__EMSCRIPTEN__)
++    /* getrusage is a stub returning zero under Emscripten */
++    sec = (double)clock() / CLOCKS_PER_SEC;
+ #else
+     static struct rusage T;
+ 
+diff --git a/XClib/beefleg.h b/XClib/beefleg.h
+index 91cc607..dd0a3d5 100755
+--- a/XClib/beefleg.h
++++ b/XClib/beefleg.h
+@@ -12,9 +12,12 @@
+ #define random rand
+ #endif
+ 
++#include <stddef.h>
++
++/* the trailing size_t is the hidden length of the Fortran CHARACTER argument */
+ extern void dgemv_(const char *, const int *, const int *, const double *,
+     double *, const int *, double *, const int *, const double *, double *,
+-    const int *);
++    const int *, size_t);
+ #pragma acc routine (dgemv_) seq
+ 
+ #pragma acc routine seq
+diff --git a/XClib/beefun.c b/XClib/beefun.c
+index 9c943fa..777ad43 100755
+--- a/XClib/beefun.c
++++ b/XClib/beefun.c
+@@ -354,7 +354,7 @@ void beefensemble_(double *beefxc, double *ensemble)
+     {
+ 	for(j=0;j<nmax+1;j++) randvec[j] = normrand();
+ 	dgemv_("T", &m, &n, &alpha, beefmat, &la, randvec, &ix,
+-	    &beta, vec, &iy);
++	    &beta, vec, &iy, 1);
+ 	vec[nmax+1] = -vec[nmax];
+ 	ensemble[i] = ddot_(&n2, vec, &ix, beefxc, &iy);
+     }

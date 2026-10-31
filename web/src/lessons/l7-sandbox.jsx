@@ -1,0 +1,162 @@
+import uPlot from 'uplot';
+import { LevelDiagram, Tiles, fmt } from './common.jsx';
+import { BandsView, analyse } from './l5-bands.jsx';
+import { Plot, axis, palette, logValues } from '../components/Plot.jsx';
+import { DEFAULT_STATE, catalogue, generate, readHeader, stepsFor } from '../sandbox/builder.js';
+import { pseudoLibrary } from '../engine/engine.js';
+import { readOutputXml } from '../qe/xml.js';
+import { birchMurnaghan } from '../qe/analysis.js';
+import { RY_EV } from '../qe/parse.js';
+import { estimate } from '../sandbox/cost.js';
+
+// the library index, cached once loaded, so that blocked() can stay synchronous
+let LIBRARY = null;
+pseudoLibrary().then((l) => { LIBRARY = l; });
+
+const BOHR = 0.529177210903;
+const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+
+export default {
+  id: 'sandbox',
+  title: 'Sandbox',
+  short: 'Build anything, or write pw.x input yourself',
+  level: 'Free play',
+  controls: [],
+  sandbox: true,
+  structureFromRun: true,
+  // the initial input comes from the guided builder (bundled LDA pseudopotentials only, so it is synchronous)
+  template: () => generate(DEFAULT_STATE, catalogue(null)).input,
+  Guide: () => (
+    <>
+      <p>
+        This is the full serial <code>pw.x</code> — the same Fortran code you would run on a cluster, compiled to
+        WebAssembly and running in a background thread of your browser. Nothing is sent to a server.
+      </p>
+      <p>
+        <b>Guided</b> mode builds the input for you: pick a crystal prototype or a molecule (or import a <code>.cif</code>,
+        <code>.xyz</code> or POSCAR file), a task and an accuracy, and watch the cost estimate. <b>Expert</b> mode is a plain
+        editor for any <code>pw.x</code> input — switching to it keeps the generated input as a starting point.
+      </p>
+      <p>
+        Pseudopotentials: the bundled LDA set, the SSSP 1.3 PBE library (downloaded on demand) or your own <code>.UPF</code> files.
+        You have one CPU core and at most 4 GB of memory: keep systems small.
+      </p>
+    </>
+  ),
+  questions: [],
+  // a builder input that cannot run yet carries "! not runnable" lines; builder jobs estimated as too heavy are blocked too
+  blocked: (input) => {
+    const m = /^! not runnable: (.*)$/m.exec(input);
+    if (m) return m[1];
+    const h = readHeader(input);
+    if (!h?.intact) return null;
+    const g = generate(h.state, catalogue(LIBRARY));
+    const est = g.input ? estimate(g) : null;
+    return est?.block ? `Estimated ${est.label} and ${est.memLabel}: too heavy for a browser. Lower the accuracy, or use Expert mode to run it anyway.` : null;
+  },
+  async execute(ctx) {
+    const h = readHeader(ctx.input);
+    if (!h?.intact) {
+      const [run] = await ctx.run([{ label: 'pw.x', input: ctx.input }]);
+      ctx.set({ task: 'expert', run });
+      return;
+    }
+    const gen = generate(h.state, catalogue(await pseudoLibrary()));
+    if (gen.task === 'bands') {
+      const { steps, path } = stepsFor(gen);
+      ctx.progress(0, 3, steps.map((s) => s.label).join(' → '));
+      const [scf, dosRun, bnd] = await ctx.run(steps);
+      const x = readOutputXml(dosRun.xml);
+      const metal = gen.meta.metal;
+      const d = { path, bands: bnd.bands, nocc: Math.round(scf.nelec / 2), metal, fermi: x.fermi ?? scf.fermi,
+        dosSource: { eigs: x.eigenvalues, weights: x.weights, spinFactor: x.spinFactor, nk: gen.meta.kpts.map((n) => Math.min(2 * n, 16)).join('×'), nelec: x.nelec } };
+      ctx.set({ task: 'bands', run: scf, ...d, result: analyse(d) });
+    } else if (gen.task === 'eos') {
+      const { jobs, factors } = stepsFor(gen);
+      const v0 = Math.abs(det(gen.structure.cell));
+      const pts = [];
+      for (let i = 0; i < jobs.length; i++) {
+        ctx.progress(i, jobs.length, jobs[i].label);
+        const [run] = await ctx.run([jobs[i]]);
+        pts.push({ V: v0 * factors[i] ** 3, E: run.energy, P: run.pressure });
+        ctx.set({ task: 'eos', pts: [...pts], nat: gen.meta.nat });
+      }
+    } else {
+      const [run] = await ctx.run([{ label: gen.task, input: ctx.input }]);
+      ctx.set({ task: gen.task, run });
+    }
+  },
+  View: ({ data, pins }) => {
+    if (data.task === 'bands') return <BandsView data={data} system={null} pins={pins} />;
+    if (data.task === 'eos') return <EosResult data={data} />;
+    if ((data.task === 'relax' || data.task === 'vc-relax' || data.run?.trajectory.length) && data.run?.scf.length > 1) return <RelaxResult run={data.run} />;
+    return (
+      <div class="card">
+        <div class="card-head"><h3>Kohn–Sham levels</h3><span class="hint">last eigenvalue printout</span></div>
+        <LevelDiagram run={data.run} />
+      </div>
+    );
+  },
+};
+
+function RelaxResult({ run }) {
+  const e = run.scf.map((s) => s.energy);
+  const [c1, c2] = palette();
+  return (
+    <>
+      <Tiles items={[
+        { label: 'Ionic steps', value: run.trajectory.length, unit: '', sub: run.bfgsConverged ? 'BFGS converged' : 'not converged', accent: true },
+        run.finalEnergy != null && { label: 'Final energy', value: fmt(run.finalEnergy, 5), unit: ' Ry' },
+        { label: 'Energy gained', value: fmt((e[0] - e[e.length - 1]) * RY_EV * 1000, 1), unit: ' meV' },
+      ]} />
+      <div class="card">
+        <div class="card-head"><h3>Relaxation path</h3><span class="hint">energy relative to the last step · force on log scale</span></div>
+        <Plot
+          data={[e.map((_, i) => i), e.map((x) => (x - e[e.length - 1]) * RY_EV * 1000), run.forces.map((f) => Math.max(f, 1e-6))]}
+          rebuildKey="sandbox-relax"
+          options={() => ({
+            scales: { x: { time: false }, f: { distr: 3 } },
+            axes: [axis('ionic step'), axis('E − E_last (meV)', { size: 56 }), axis('|F| (Ry/bohr)', { scale: 'f', side: 1, size: 64, grid: { show: false }, values: logValues })],
+            series: [{ label: 'step' }, { label: 'energy', stroke: c1, width: 2, points: { size: 7, fill: c1 } },
+              { label: 'total force', scale: 'f', stroke: c2, width: 2, points: { size: 7, fill: c2 } }],
+          })}
+        />
+      </div>
+    </>
+  );
+}
+
+function EosResult({ data }) {
+  const pts = data.pts || [];
+  const bohr3 = BOHR ** 3;
+  const fit = pts.length >= 5 ? birchMurnaghan(pts.map((p) => p.V / bohr3), pts.map((p) => p.E)) : null;
+  const [c1, c2] = palette();
+  let table = [[]];
+  if (pts.length) {
+    const V = pts.map((p) => p.V), E0 = fit ? fit.E0 : Math.min(...pts.map((p) => p.E));
+    const own = [V, pts.map((p) => ((p.E - E0) * 1000) / data.nat)];
+    if (fit) {
+      const vs = [...Array(60)].map((_, i) => V[0] + ((V[V.length - 1] - V[0]) * i) / 59);
+      table = uPlot.join([own, [vs, vs.map((v) => ((fit.curve(v / bohr3) - fit.E0) * 1000) / data.nat)]]);
+    } else table = [...own, V.map(() => null)];
+  }
+  return (
+    <>
+      <Tiles items={[
+        { label: 'Equilibrium volume', value: fit ? fmt(fit.V0 * bohr3, 2) : '—', unit: ' Å³', accent: true, sub: 'per cell' },
+        { label: 'Bulk modulus B₀', value: fit ? fmt(fit.B0, 1) : '—', unit: ' GPa', accent: true },
+        { label: 'B′', value: fit ? fmt(fit.B1, 2) : '—', unit: '' },
+      ]} />
+      <div class="card">
+        <div class="card-head"><h3>E(V)</h3><span class="hint">uniform scaling of the cell · energy per atom relative to E₀</span></div>
+        <Plot data={table} rebuildKey={`sandbox-eos-${!!fit}`} options={() => ({
+          scales: { x: { time: false } },
+          axes: [axis('V (Å³)'), axis('E − E₀ (mRy/atom)', { size: 56 })],
+          series: [{ label: 'V' }, { label: 'pw.x', stroke: c1, width: 0, paths: () => null, points: { show: true, size: 10, fill: c1, stroke: c1 } },
+            { label: 'Birch–Murnaghan', stroke: c2, width: 2, points: { show: false }, spanGaps: true }],
+        })} />
+      </div>
+    </>
+  );
+}
+

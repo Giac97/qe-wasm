@@ -1,0 +1,362 @@
+[
+ {
+  "element": "Al",
+  "file": "Al.pz-vbc.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 3.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 14,
+    "rho": 56
+   },
+   "normal": {
+    "wfc": 20,
+    "rho": 80
+   },
+   "high": {
+    "wfc": 30,
+    "rho": 120
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "von Barth–Car",
+  "size": 30963
+ },
+ {
+  "element": "As",
+  "file": "As.pz-bhs.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 5.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 16,
+    "rho": 64
+   },
+   "normal": {
+    "wfc": 20,
+    "rho": 80
+   },
+   "high": {
+    "wfc": 28,
+    "rho": 112
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "Bachelet–Hamann–Schlüter",
+  "size": 90407
+ },
+ {
+  "element": "B",
+  "file": "B.pz-vbc.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 3.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 100
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 120
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 160
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "von Barth–Car",
+  "size": 25092
+ },
+ {
+  "element": "C",
+  "file": "C.pz-rrkjus.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "RRKJ ultrasoft",
+  "size": 598850
+ },
+ {
+  "element": "C",
+  "file": "C.pz-vbc.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 60,
+    "rho": 240
+   },
+   "normal": {
+    "wfc": 90,
+    "rho": 360
+   },
+   "high": {
+    "wfc": 120,
+    "rho": 480
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "von Barth–Car; hard: first-row element",
+  "size": 41519
+ },
+ {
+  "element": "Cu",
+  "file": "Cu.pz-d-rrkjus.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 11.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "RRKJ ultrasoft, 3d in valence",
+  "size": 286292
+ },
+ {
+  "element": "Fe",
+  "file": "Fe.pz-nd-rrkjus.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 8.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "RRKJ ultrasoft, 3d in valence",
+  "size": 694179
+ },
+ {
+  "element": "Ga",
+  "file": "Ga.pz-bhs.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 3.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 16,
+    "rho": 64
+   },
+   "normal": {
+    "wfc": 20,
+    "rho": 80
+   },
+   "high": {
+    "wfc": 28,
+    "rho": 112
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "Bachelet–Hamann–Schlüter, no semicore d",
+  "size": 90693
+ },
+ {
+  "element": "Ge",
+  "file": "Ge.pz-bhs.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 16,
+    "rho": 64
+   },
+   "normal": {
+    "wfc": 20,
+    "rho": 80
+   },
+   "high": {
+    "wfc": 28,
+    "rho": 112
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "Bachelet–Hamann–Schlüter, no semicore d",
+  "size": 51174
+ },
+ {
+  "element": "H",
+  "file": "H.pz-vbc.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 1.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 20,
+    "rho": 80
+   },
+   "normal": {
+    "wfc": 25,
+    "rho": 100
+   },
+   "high": {
+    "wfc": 35,
+    "rho": 140
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "von Barth–Car",
+  "size": 15461
+ },
+ {
+  "element": "Mg",
+  "file": "Mg.pz-n-vbc.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 2.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 20,
+    "rho": 80
+   },
+   "normal": {
+    "wfc": 25,
+    "rho": 100
+   },
+   "high": {
+    "wfc": 35,
+    "rho": 140
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "von Barth–Car, nonlinear core correction",
+  "size": 34575
+ },
+ {
+  "element": "N",
+  "file": "N.pz-rrkjus.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 5.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "RRKJ ultrasoft",
+  "size": 530135
+ },
+ {
+  "element": "Ni",
+  "file": "Ni.pz-nd-rrkjus.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 10.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "RRKJ ultrasoft, 3d in valence",
+  "size": 875826
+ },
+ {
+  "element": "O",
+  "file": "O.pz-rrkjus.UPF",
+  "functional": "LDA",
+  "type": "US",
+  "zValence": 6.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 200
+   },
+   "normal": {
+    "wfc": 30,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 320
+   }
+  },
+  "kind": "LDA · ultrasoft",
+  "note": "RRKJ ultrasoft",
+  "size": 535551
+ },
+ {
+  "element": "Si",
+  "file": "Si.pz-vbc.UPF",
+  "functional": "LDA",
+  "type": "NC",
+  "zValence": 4.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 16,
+    "rho": 64
+   },
+   "normal": {
+    "wfc": 28,
+    "rho": 112
+   },
+   "high": {
+    "wfc": 40,
+    "rho": 160
+   }
+  },
+  "kind": "LDA · norm-conserving",
+  "note": "von Barth–Car",
+  "size": 74552
+ }
+]

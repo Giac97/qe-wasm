@@ -1,0 +1,70 @@
+#!/bin/bash
+# Fortran "compiler" for CMake when targeting wasm32-unknown-emscripten.
+# Compilation goes to the (host-built, wasm-targeting) LLVM flang; linking goes
+# to emcc together with the wasm build of the flang runtime.
+#
+# Object compilation goes through LLVM IR so that references to the symbols
+# listed in $WASM_FC_WRAP (default: ../wasm/wrap.syms) can be redirected to
+# __wrap_<sym>, which wasm/flang_wasm_shims.c implements with the signature
+# flang actually emits. (wasm-ld --wrap cannot do this: it resolves signature
+# mismatches into traps before wrapping.)
+FLANG=/opt/flang/host/bin/flang
+RUNTIME=/opt/flang/wasm/lib/libFortranRuntime.a
+HERE=$(dirname "$(readlink -f "$0")")
+WRAP_SYMS=${WASM_FC_WRAP:-$HERE/../wasm/wrap.syms}
+SHIMS_SRC=$HERE/../wasm/flang_wasm_shims.c
+
+compile_only=0; object=0
+for a in "$@"; do
+  case "$a" in
+    -c) compile_only=1; object=1 ;;
+    -E|-S|-fsyntax-only|-emit-llvm|--version|-v|-###|-print-*|-dumpversion) compile_only=1; object=0 ;;
+  esac
+done
+[ $# -eq 0 ] && compile_only=1
+
+if [ $object -eq 1 ] && [ -s "$WRAP_SYMS" ]; then
+  args=(); out=""; opt=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -o) out="$2"; shift ;;
+      -c) ;;
+      -O*) opt+=("$1"); args+=("$1") ;;
+      *) args+=("$1") ;;
+    esac
+    shift
+  done
+  ll=$(mktemp --suffix=.ll)
+  trap 'rm -f "$ll"' EXIT
+  "$FLANG" "${args[@]}" -S -emit-llvm -o "$ll" || exit 1
+  re=$(paste -sd'|' "$WRAP_SYMS")
+  sed -E -i "s/@($re)\b/@__wrap_\1/g" "$ll"
+  exec "$FLANG" "${opt[@]}" -c "$ll" -o "$out"
+fi
+if [ $compile_only -eq 1 ]; then
+  exec "$FLANG" "$@"
+fi
+
+# Link step (possibly with Fortran sources mixed in, as in CMake's compiler checks).
+srcs=(); objs=(); flags=(); link=()
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift ;;
+    *.f|*.F|*.f90|*.F90|*.f95|*.F95|*.f03|*.F03|*.f08|*.F08|*.fpp|*.FPP) srcs+=("$1") ;;
+    -cpp|-nocpp|-ffree-form|-ffixed-form|-ffree-line-length-*|-ffixed-line-length-*|-fbackslash|-fimplicit-none|-module-dir|-J*) flags+=("$1") ;;
+    -D*|-U*|-I*) flags+=("$1"); link+=("$1") ;;
+    *) flags+=("$1"); link+=("$1") ;;
+  esac
+  shift
+done
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+i=0
+for s in "${srcs[@]}"; do
+  o="$tmp/src$i.o"; i=$((i+1))
+  "$FLANG" "${flags[@]}" -c "$s" -o "$o" || exit 1
+  objs+=("$o")
+done
+emcc -O2 -c "$SHIMS_SRC" -o "$tmp/shims.o" || exit 1
+emcc "${link[@]}" "${objs[@]}" "$RUNTIME" "$tmp/shims.o" ${out:+-o "$out"}
