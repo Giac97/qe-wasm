@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Hands-on density-functional theory: Quantum ESPRESSO pw.x compiled to WebAssembly, running entirely in your browser." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a0d13" />
+    <meta property="og:title" content="Plane-Wave Lab" />
+    <meta property="og:description" content="Real Quantum ESPRESSO calculations in your browser: no install, no server. Lessons on SCF, bands, phonons, IR spectra and more." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://giac97.github.io/qe-wasm/og.png" />
+    <meta property="og:url" content="https://giac97.github.io/qe-wasm/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <title>Plane-Wave Lab</title>
+    <script>
+      // colour theme before the first paint (kept in sync by src/theme.js)
+      (function () {
+        var p = 'auto';
+        try { p = localStorage.getItem('pwlab.theme') || 'auto'; } catch (e) {}
+        var light = p === 'light' || (p !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+        document.querySelector('meta[name="theme-color"]').content = light ? '#f5f4f1' : '#0a0d13';
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/main-C6VFwEV2.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/main-B5y2aQxm.css">
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript><p style="padding:24px;font-family:system-ui">Plane-Wave Lab runs Quantum ESPRESSO in your browser and needs JavaScript and WebAssembly.</p></noscript>
+  </body>
+</html>

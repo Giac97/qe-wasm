@@ -1,0 +1,1146 @@
+{
+ "generated_by": "tools/fetch-pseudos.py",
+ "sources": {
+  "pslibrary-1.0.0": {
+   "name": "pslibrary 1.0.0",
+   "license": "GPL-2.0-or-later",
+   "license_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html",
+   "reference": "A. Dal Corso, Comput. Mater. Sci. 95, 337 (2014)",
+   "doi": "10.1016/j.commatsci.2014.07.043"
+  },
+  "pslibrary-0.3.1": {
+   "name": "pslibrary 0.3.1",
+   "license": "GPL-2.0-or-later",
+   "license_url": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html",
+   "reference": "E. Küçükbenli et al., arXiv:1404.3015"
+  },
+  "gbrv": {
+   "name": "GBRV",
+   "license": "GPL-3.0",
+   "license_url": "https://www.gnu.org/licenses/gpl-3.0.en.html",
+   "reference": "K. F. Garrity, J. W. Bennett, K. M. Rabe, D. Vanderbilt, Comput. Mater. Sci. 81, 446 (2014)",
+   "doi": "10.1016/j.commatsci.2013.08.053"
+  },
+  "sg15": {
+   "name": "SG15",
+   "license": "CC-BY-SA-4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode",
+   "reference": "M. Schlipf, F. Gygi, Comp. Phys. Comm. 196, 36 (2015)",
+   "doi": "10.1016/j.cpc.2015.05.011"
+  },
+  "pseudodojo": {
+   "name": "PseudoDojo",
+   "license": "CC-BY-4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+   "reference": "M. J. van Setten et al., arXiv:1710.10138 (2017)"
+  },
+  "sssp-default": {
+   "name": "SSSP (THEOS)",
+   "license": "CC-BY-4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+   "reference": "SSSP record default licence (LICENSE.txt)"
+  }
+ },
+ "sets": [
+  {
+   "id": "sssp-1.3.0-pbe-efficiency",
+   "title": "SSSP 1.3.0 PBE efficiency",
+   "functional": "PBE",
+   "record": "https://archive.materialscloud.org/records/rcyfm-68h65",
+   "doi": "10.24435/materialscloud:f3-ym",
+   "citation": "G. Prandini, A. Marrazzo, I. E. Castelli, N. Mounet, N. Marzari, npj Computational Materials 4, 72 (2018)",
+   "citation_doi": "10.1038/s41524-018-0127-2",
+   "license_file": "pseudo-library/sssp-1.3.0-pbe-efficiency/LICENSE.txt",
+   "entries": [
+    {
+     "element": "H",
+     "file": "H.pbe-rrkjus_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/H.pbe-rrkjus_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 1.0,
+     "size": 227296,
+     "md5": "f52b6d4d1c606e5624b1dc7b2218f220",
+     "family": "100US",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 480.0
+     }
+    },
+    {
+     "element": "He",
+     "file": "He_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/He_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 2.0,
+     "size": 73456,
+     "md5": "e7160162b946020f132a727efeb32d00",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 200.0
+     }
+    },
+    {
+     "element": "Li",
+     "file": "li_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/li_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 3.0,
+     "size": 382791,
+     "md5": "e912e257baa3777c20ea3d68f190483c",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Be",
+     "file": "be_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/be_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 4.0,
+     "size": 501716,
+     "md5": "5ecff1440924c7c98ad504bef30f5264",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "B",
+     "file": "b_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/b_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 3.0,
+     "size": 306486,
+     "md5": "cc6de2960df11db49a60e589f9ebb39b",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "C",
+     "file": "C.pbe-n-kjpaw_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/C.pbe-n-kjpaw_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 4.0,
+     "size": 911843,
+     "md5": "5d2aebdfa2cae82b50a7e79e9516da0f",
+     "family": "100PAW",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 360.0
+     }
+    },
+    {
+     "element": "N",
+     "file": "N.pbe-n-radius_5.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/N.pbe-n-radius_5.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 5.0,
+     "size": 632448,
+     "md5": "16739722b17309cd8fe442a2ace49922",
+     "family": "THEOS",
+     "source": "sssp-default",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 480.0
+     }
+    },
+    {
+     "element": "O",
+     "file": "O.pbe-n-kjpaw_psl.0.1.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/O.pbe-n-kjpaw_psl.0.1.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 6.0,
+     "size": 930566,
+     "md5": "0234752ac141de4415c5fc33072bef88",
+     "family": "031PAW",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 400.0
+     }
+    },
+    {
+     "element": "F",
+     "file": "f_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/f_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 7.0,
+     "size": 294351,
+     "md5": "4c38b6a325caf53ec0e86aed9459de46",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 360.0
+     }
+    },
+    {
+     "element": "Ne",
+     "file": "Ne_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ne_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 8.0,
+     "size": 109285,
+     "md5": "9b5acc4cb48b9d80e669eadd528e4e8f",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 200.0
+     }
+    },
+    {
+     "element": "Na",
+     "file": "na_pbe_v1.5.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/na_pbe_v1.5.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 9.0,
+     "size": 425627,
+     "md5": "44600605ef58000f06b90626533354dc",
+     "family": "GBRV-1.5",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Mg",
+     "file": "Mg.pbe-n-kjpaw_psl.0.3.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Mg.pbe-n-kjpaw_psl.0.3.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 2.0,
+     "size": 1013584,
+     "md5": "24ecedc7f3e3cbe212e682f4413594e4",
+     "family": "031PAW",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Al",
+     "file": "Al.pbe-n-kjpaw_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Al.pbe-n-kjpaw_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 3.0,
+     "size": 1762723,
+     "md5": "cfc449ca30b5f3223ec38ddd88ac046d",
+     "family": "100PAW",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Si",
+     "file": "Si.pbe-n-rrkjus_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Si.pbe-n-rrkjus_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 4.0,
+     "size": 1299382,
+     "md5": "0b0bb1205258b0d07b9f9672cf965d36",
+     "family": "100US",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "P",
+     "file": "P.pbe-n-rrkjus_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/P.pbe-n-rrkjus_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 5.0,
+     "size": 1306148,
+     "md5": "8b930f418f0a4573dca56cd030ffe088",
+     "family": "100US",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "S",
+     "file": "s_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/s_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 6.0,
+     "size": 582972,
+     "md5": "88d86576ff6df21479756cfb9bdac1df",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "Cl",
+     "file": "cl_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/cl_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 7.0,
+     "size": 584526,
+     "md5": "fc6f6913ecf08c9257cb748ef0700058",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Ar",
+     "file": "Ar_ONCV_PBE-1.1.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ar_ONCV_PBE-1.1.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 8.0,
+     "size": 129889,
+     "md5": "46d28409cdd246843f76b7675277a949",
+     "family": "SG15-1.1",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "K",
+     "file": "K.pbe-spn-kjpaw_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/K.pbe-spn-kjpaw_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 9.0,
+     "size": 1865359,
+     "md5": "7d58810084cac21f60fbe77ea2b688fd",
+     "family": "100PAW",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 480.0
+     }
+    },
+    {
+     "element": "Ca",
+     "file": "Ca_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ca_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 10.0,
+     "size": 575920,
+     "md5": "403a4c14b9e4d4dfdc3024c9a3812218",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Sc",
+     "file": "Sc_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Sc_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 11.0,
+     "size": 304171,
+     "md5": "e21af8023abb52e52cb7cd3133e4a229",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 160.0
+     }
+    },
+    {
+     "element": "Ti",
+     "file": "ti_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/ti_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 12.0,
+     "size": 577420,
+     "md5": "88a00a6731bd790ddea75d31a80cb452",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "V",
+     "file": "v_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/v_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 13.0,
+     "size": 582160,
+     "md5": "22b79981416ebb76fdaf5b1b8640f6fb",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "Cr",
+     "file": "cr_pbe_v1.5.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/cr_pbe_v1.5.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 14.0,
+     "size": 584698,
+     "md5": "0d52af634a40206e4dee301ad30da4bf",
+     "family": "GBRV-1.5",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Mn",
+     "file": "mn_pbe_v1.5.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/mn_pbe_v1.5.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 15.0,
+     "size": 601365,
+     "md5": "82ef2b46521d7a7d9e736dc3972e4928",
+     "family": "GBRV-1.5",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 65.0,
+      "rho": 780.0
+     }
+    },
+    {
+     "element": "Fe",
+     "file": "Fe.pbe-spn-kjpaw_psl.0.2.1.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Fe.pbe-spn-kjpaw_psl.0.2.1.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 16.0,
+     "size": 1935534,
+     "md5": "e86618425769142926afa95317d90200",
+     "family": "031PAW",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 90.0,
+      "rho": 1080.0
+     }
+    },
+    {
+     "element": "Co",
+     "file": "Co_pbe_v1.2.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Co_pbe_v1.2.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 17.0,
+     "size": 606524,
+     "md5": "5f91765df6ddd3222702df6e7b74a16d",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 360.0
+     }
+    },
+    {
+     "element": "Ni",
+     "file": "ni_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/ni_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 18.0,
+     "size": 612014,
+     "md5": "1ee80287db30b12d2bc1f57a5b5d6409",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 360.0
+     }
+    },
+    {
+     "element": "Cu",
+     "file": "Cu.paw.z_11.ld1.psl.v1.0.0-low.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Cu.paw.z_11.ld1.psl.v1.0.0-low.upf",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 11.0,
+     "size": 1855080,
+     "md5": "619f40885d92a09a85a8b37550532d0c",
+     "family": "100PAW-low",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 90.0,
+      "rho": 720.0
+     }
+    },
+    {
+     "element": "Zn",
+     "file": "Zn_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Zn_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 20.0,
+     "size": 645094,
+     "md5": "df62231357ef9e81f77b2b3087fa5675",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Ga",
+     "file": "Ga.pbe-dn-kjpaw_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ga.pbe-dn-kjpaw_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 13.0,
+     "size": 1957674,
+     "md5": "a27b4342b1af7e5f338de752e9ed7044",
+     "family": "100PAW",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 70.0,
+      "rho": 560.0
+     }
+    },
+    {
+     "element": "Ge",
+     "file": "ge_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/ge_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 14.0,
+     "size": 579995,
+     "md5": "9c9eaa91e581c3f09632fb3098b2c6b2",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "As",
+     "file": "As.pbe-n-rrkjus_psl.0.2.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/As.pbe-n-rrkjus_psl.0.2.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 5.0,
+     "size": 703927,
+     "md5": "767315de957beeeb34f87d97bf945c8f",
+     "family": "031US",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "Se",
+     "file": "Se_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Se_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 6.0,
+     "size": 565664,
+     "md5": "1b3568f3a8ae88f9a2a0ad0698632c85",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Br",
+     "file": "br_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/br_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 7.0,
+     "size": 566956,
+     "md5": "d3ffb7b29f6225aa16fe06858fb2a80b",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Kr",
+     "file": "Kr_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Kr_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 8.0,
+     "size": 156438,
+     "md5": "f2280ecf57a6c8a47e066f0532d843fa",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 180.0
+     }
+    },
+    {
+     "element": "Rb",
+     "file": "Rb_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Rb_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 9.0,
+     "size": 363876,
+     "md5": "55a5172d6bfbce6759a58e35d43f6aa9",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 120.0
+     }
+    },
+    {
+     "element": "Sr",
+     "file": "Sr_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Sr_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 10.0,
+     "size": 616041,
+     "md5": "6b418c05fbe9db5448babca5e47b7a5b",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Y",
+     "file": "Y_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Y_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 11.0,
+     "size": 617250,
+     "md5": "2cf71db95cafeb975fc457bd7f14888e",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "Zr",
+     "file": "Zr_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Zr_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 12.0,
+     "size": 618662,
+     "md5": "5db81b1e868ab7776c4564c113de050b",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Nb",
+     "file": "Nb.pbe-spn-kjpaw_psl.0.3.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Nb.pbe-spn-kjpaw_psl.0.3.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 13.0,
+     "size": 2052531,
+     "md5": "411d72ad547312f8017e2943ceca08cc",
+     "family": "031PAW",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Mo",
+     "file": "Mo_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Mo_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 14.0,
+     "size": 278626,
+     "md5": "1b5d28e075c9ccadda658a603575cd1f",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 140.0
+     }
+    },
+    {
+     "element": "Tc",
+     "file": "Tc_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Tc_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 15.0,
+     "size": 273954,
+     "md5": "1c2b1e6c8b361b656073c0c20ed4f60a",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 120.0
+     }
+    },
+    {
+     "element": "Ru",
+     "file": "Ru_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ru_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 16.0,
+     "size": 268070,
+     "md5": "be037bb81c227cfb9b1461a9f099f4bd",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 140.0
+     }
+    },
+    {
+     "element": "Rh",
+     "file": "Rh_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Rh_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 17.0,
+     "size": 265082,
+     "md5": "ba07c69523b14cacd10683cd4c4284c1",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 140.0
+     }
+    },
+    {
+     "element": "Pd",
+     "file": "Pd_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Pd_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 18.0,
+     "size": 258698,
+     "md5": "eb77f42b51d86fb18e25f68156a31cf1",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 180.0
+     }
+    },
+    {
+     "element": "Ag",
+     "file": "Ag_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ag_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 19.0,
+     "size": 259210,
+     "md5": "94f47bd0669c641108e45594df92fabc",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 200.0
+     }
+    },
+    {
+     "element": "Cd",
+     "file": "Cd.pbe-dn-rrkjus_psl.0.3.1.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Cd.pbe-dn-rrkjus_psl.0.3.1.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 12.0,
+     "size": 1439999,
+     "md5": "558e9f355611b531a870a69ef6ace9e2",
+     "family": "031US",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 480.0
+     }
+    },
+    {
+     "element": "In",
+     "file": "In.pbe-dn-rrkjus_psl.0.2.2.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/In.pbe-dn-rrkjus_psl.0.2.2.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 13.0,
+     "size": 1442304,
+     "md5": "25e7c42c3b55b68f4bf926be2e7201a4",
+     "family": "031US",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 400.0
+     }
+    },
+    {
+     "element": "Sn",
+     "file": "Sn_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Sn_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 14.0,
+     "size": 597547,
+     "md5": "4cf58ce39ec5d5d420df3dd08604eb00",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 480.0
+     }
+    },
+    {
+     "element": "Sb",
+     "file": "sb_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/sb_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 15.0,
+     "size": 601579,
+     "md5": "9bc50dfb53373b713f5709b9110fe27f",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Te",
+     "file": "Te_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Te_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 6.0,
+     "size": 459469,
+     "md5": "c319670d6894cc26e93307826a071b75",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "I",
+     "file": "I.pbe-n-kjpaw_psl.0.2.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/I.pbe-n-kjpaw_psl.0.2.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 7.0,
+     "size": 1298984,
+     "md5": "d4ef18d9c8f18dc85e5843bca1e50dc0",
+     "family": "031PAW",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "Xe",
+     "file": "Xe_ONCV_PBE-1.1.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Xe_ONCV_PBE-1.1.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 18.0,
+     "size": 192806,
+     "md5": "f6ea899d5a535d3f5731d9e48edfe3e3",
+     "family": "SG15-1.1",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 60.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Cs",
+     "file": "Cs_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Cs_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 9.0,
+     "size": 633805,
+     "md5": "3476d69cb178dfad3ffaa59df4e07ca4",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Ba",
+     "file": "Ba.pbe-spn-kjpaw_psl.1.0.0.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ba.pbe-spn-kjpaw_psl.1.0.0.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 10.0,
+     "size": 2456498,
+     "md5": "c432291d3e53af55f19d5e8866385beb",
+     "family": "100PAW",
+     "source": "pslibrary-1.0.0",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Hf",
+     "file": "Hf-sp.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Hf-sp.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 12.0,
+     "size": 351874,
+     "md5": "417ed15784afe83d2e06dacf143de3f8",
+     "family": "Dojo",
+     "source": "pseudodojo",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 200.0
+     }
+    },
+    {
+     "element": "Ta",
+     "file": "Ta_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ta_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 13.0,
+     "size": 792110,
+     "md5": "f8bbe9446314a3b8ea5d9f3e3836c939",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 360.0
+     }
+    },
+    {
+     "element": "W",
+     "file": "W_pbe_v1.2.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/W_pbe_v1.2.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 14.0,
+     "size": 955949,
+     "md5": "9c083fa34c2a2ea0f02f1f893e16e1c8",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Re",
+     "file": "Re_pbe_v1.2.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Re_pbe_v1.2.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 15.0,
+     "size": 1028073,
+     "md5": "85f993410f3e006da9d71c142b4ad953",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 30.0,
+      "rho": 240.0
+     }
+    },
+    {
+     "element": "Os",
+     "file": "Os_pbe_v1.2.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Os_pbe_v1.2.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 16.0,
+     "size": 1030749,
+     "md5": "a3fb40a04f0c37c25c34bbc47164c9a8",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Ir",
+     "file": "Ir_pbe_v1.2.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Ir_pbe_v1.2.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 15.0,
+     "size": 827810,
+     "md5": "8836f839c3459d2b385c504ce6d91f2c",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 55.0,
+      "rho": 440.0
+     }
+    },
+    {
+     "element": "Pt",
+     "file": "pt_pbe_v1.4.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/pt_pbe_v1.4.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 16.0,
+     "size": 675946,
+     "md5": "f09d6de1a584b5a045c4fc126da2d0c4",
+     "family": "GBRV-1.4",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 35.0,
+      "rho": 280.0
+     }
+    },
+    {
+     "element": "Au",
+     "file": "Au_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Au_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 19.0,
+     "size": 264670,
+     "md5": "d14007822ba0e19f0206237467fc06c2",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 180.0
+     }
+    },
+    {
+     "element": "Hg",
+     "file": "Hg_ONCV_PBE-1.0.oncvpsp.upf",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Hg_ONCV_PBE-1.0.oncvpsp.upf",
+     "functional": "PBE",
+     "type": "NC",
+     "zValence": 20.0,
+     "size": 263618,
+     "md5": "dd5a8773074bfcf4280086d4d95875c4",
+     "family": "SG15",
+     "source": "sg15",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 200.0
+     }
+    },
+    {
+     "element": "Tl",
+     "file": "Tl_pbe_v1.2.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Tl_pbe_v1.2.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 13.0,
+     "size": 605013,
+     "md5": "b76cf1f7e72655a2b2c53cf6385d7059",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 50.0,
+      "rho": 400.0
+     }
+    },
+    {
+     "element": "Pb",
+     "file": "Pb.pbe-dn-kjpaw_psl.0.2.2.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Pb.pbe-dn-kjpaw_psl.0.2.2.UPF",
+     "functional": "PBE",
+     "type": "PAW",
+     "zValence": 14.0,
+     "size": 2296427,
+     "md5": "9d431e6316058b74ade52399a6cf67da",
+     "family": "031PAW",
+     "source": "pslibrary-0.3.1",
+     "cutoffs": {
+      "wfc": 40.0,
+      "rho": 320.0
+     }
+    },
+    {
+     "element": "Bi",
+     "file": "Bi_pbe_v1.uspp.F.UPF",
+     "url": "pseudo-library/sssp-1.3.0-pbe-efficiency/Bi_pbe_v1.uspp.F.UPF",
+     "functional": "PBE",
+     "type": "US",
+     "zValence": 15.0,
+     "size": 605013,
+     "md5": "cceb9f28ec65b6d7ff33140f5b0b1758",
+     "family": "GBRV-1.2",
+     "source": "gbrv",
+     "cutoffs": {
+      "wfc": 45.0,
+      "rho": 360.0
+     }
+    }
+   ]
+  }
+ ]
+}
