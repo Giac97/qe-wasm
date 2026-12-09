@@ -51,6 +51,13 @@ OWN = {
     'Al': (13, '[Ne] 3s2 3p1 3d-1', SPD(2.0, 2.2, 2.2, 2.0, 1.0), 2, 1.0, ['3s2 3p1', '3s1 3p2', '3s2 3p0', '3s1 3p1']),
     'Si': (14, '[Ne] 3s2 3p2 3d-1', SPD(2.0, 2.2, 2.2, 2.0, 2.0), 2, 1.0, ['3s2 3p2', '3s1 3p3', '3s2 3p1', '3s2 3p0']),
     'C': (6, '[He] 2s2 2p2', [('2S', 1, 0, 2.0, 0.0, 1.3), ('2P', 2, 1, 2.0, 0.0, 1.4)], 1, None, ['2s2 2p2', '2s1 2p3', '2s2 2p1', '2s2 2p0']),
+    # norm-conserving H, N, O, Mg (2026-12) for the ELF lesson: pp.x's ELF uses the kinetic-energy density of the smooth
+    # wavefunctions, which lacks the ultrasoft augmentation charge (Si with US: ELF 0.73 at the nucleus instead of ~0).
+    # Checked natively: H2O 0.974 Å / 104.85°, NH3 1.022 Å / 107.5°, CH4 1.094 Å at 70 Ry; MgO 1 mRy/atom at 70 Ry.
+    'H': (1, '1s1', [('1S', 1, 0, 1.0, 0.0, 0.9)], 0, None, ['1s1', '1s0.5', '1s0.75', '1s0.25']),
+    'N': (7, '[He] 2s2 2p3', [('2S', 1, 0, 2.0, 0.0, 1.3), ('2P', 2, 1, 3.0, 0.0, 1.4)], 1, None, ['2s2 2p3', '2s1 2p4', '2s2 2p2', '2s2 2p1']),
+    'O': (8, '[He] 2s2 2p4', [('2S', 1, 0, 2.0, 0.0, 1.3), ('2P', 2, 1, 4.0, 0.0, 1.4)], 1, None, ['2s2 2p4', '2s1 2p5', '2s2 2p3', '2s2 2p2']),
+    'Mg': (12, '[Ne] 3s2 3p0 3d-1', SPD(2.4, 2.6, 2.6, 2.0, 0.0), 2, 1.5, ['3s2 3p0', '3s1 3p1', '3s1 3p0', '3s0.5 3p0']),
 }
 OWN_TAG = 'tm_pwlab.1.0'
 

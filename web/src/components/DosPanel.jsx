@@ -50,7 +50,11 @@ export function DosPanel({ dos, frame, overlays = [], parts = [], height }) {
         {inWin(0) && <line x1={pad.l} x2={w - pad.r} y1={Y(0)} y2={Y(0)} class="dos-zero" />}
         <text x={w - pad.r} y={frame.top + 12} class="dos-idos-label">┄ N(E), 0–{nmax.toFixed(0)} e</text>
         {dos.e[dos.e.length - 1] < max && (
-          <text x={w - pad.r} y={Y(dos.e[dos.e.length - 1]) - 4} class="dos-idos-label">more bands needed above</text>
+          // above the highest computed band the DOS is unknown, not zero: shade it, label it on the left (the legend is on the right)
+          <g class="dos-unknown">
+            <rect x={pad.l} y={frame.top} width={w - pad.l - pad.r} height={Math.max(0, Y(dos.e[dos.e.length - 1]) - frame.top)} />
+            <title>No bands were computed at these energies: add bands to see the DOS here</title>
+          </g>
         )}
       </svg>
     </div>

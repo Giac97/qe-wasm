@@ -2,6 +2,10 @@
 import PwWorker from './worker.js?worker';
 
 import bundled from '../pseudos.json' with { type: 'json' };
+import { cacheEnabled, runKey, cacheGet, cachePut } from './cache.js';
+import { pseudosOf } from '../qe/input.js';
+
+export { pseudosOf };
 
 const pseudoCache = new Map();
 export const userPseudos = new Map(); // name -> Uint8Array (uploaded in the sandbox)
@@ -13,6 +17,21 @@ export function pseudoLibrary() {
     .then((r) => (r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null))
     .catch(() => null);
   return libraryPromise;
+}
+
+// where the bundled files come from (docs/PSEUDO-LICENSES.md); shown like the sources of library entries
+export const BUNDLED_SOURCE = (file) => (/_psl\./.test(file)
+  ? { name: 'pslibrary 1.0.0, generated with ld1.x', license: 'GPL-2.0-or-later', license_url: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html', reference: 'A. Dal Corso, Comput. Mater. Sci. 95, 337 (2014)' }
+  : /_pwlab\./.test(file)
+    ? { name: 'Plane-Wave Lab recipe (Troullier–Martins), generated with ld1.x', license: 'GPL-3.0-or-later', license_url: 'https://www.gnu.org/licenses/gpl-3.0.en.html', reference: 'recipe in the file (PP_INPUTFILE)' }
+    : null);
+
+/** Source (name, licence, licence_url, reference) of a pseudopotential file, or null if unknown (uploaded files). */
+export async function pseudoSource(name) {
+  const where = await locatePseudo(name);
+  if (where?.origin === 'bundled') return BUNDLED_SOURCE(name);
+  if (where?.origin === 'library') return (await pseudoLibrary())?.sources?.[where.entry.source] || null;
+  return null;
 }
 
 /** Where a pseudopotential file comes from: 'uploaded' | 'bundled' | library entry | null. */
@@ -45,13 +64,6 @@ export async function loadPseudo(name) {
     pseudoCache.delete(name);
     throw e;
   }
-}
-
-/** Species pseudopotential file names listed in the ATOMIC_SPECIES card of an input. */
-export function pseudosOf(input) {
-  const m = input.match(/ATOMIC_SPECIES[^\n]*\n([\s\S]*?)(?=\n\s*(ATOMIC_POSITIONS|K_POINTS|CELL_PARAMETERS|OCCUPATIONS|CONSTRAINTS|HUBBARD)|$)/i);
-  if (!m) return [];
-  return m[1].split('\n').map((l) => l.replace(/!.*/, '').trim().split(/\s+/)).filter((p) => p.length >= 3).map((p) => p[2]);
 }
 
 class Engine {
@@ -87,6 +99,9 @@ class Engine {
         this.setState({ status: this.job ? 'running' : 'ready', loadMs: msg.ms, size: msg.size || this.state.size });
         if (this.pending) { const p = this.pending; this.pending = null; p(); }
         return;
+      case 'need':
+        this.supply(msg.name);
+        return;
       case 'line':
         if (job && msg.jobId === job.id) job.onLine?.(msg.line, msg.step, msg.err);
         return;
@@ -104,7 +119,8 @@ class Engine {
   }
 
   /**
-   * Run a sequence of QE steps ({input, label, program?}) sharing the outdir; program is pw (default), projwfc or pp.
+   * Run a sequence of QE steps ({input, label, program?, env?, keep?}) sharing the outdir; program is pw (default), projwfc or pp.
+   * env: extra environment variables for that step; keep: name prefix of binary files the step writes that come back as `binary`.
    * Resolves with one {exitCode, error, ms, xml, outputs} per executed step (outputs: files written by post-processing).
    */
   async run(steps, { onLine, onStep } = {}) {
@@ -113,13 +129,44 @@ class Engine {
     const made = new Set(steps.filter((s) => s.program === 'ld1').flatMap((s) => [...s.input.matchAll(/file_pseudopw\s*=\s*['"]([^'"]+)['"]/gi)].map((m) => m[1])));
     const names = [...new Set(steps.filter((s) => !s.program || s.program === 'pw').flatMap((s) => pseudosOf(s.input)))].filter((n) => !made.has(n));
     const pseudos = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await loadPseudo(n)])));
+    // identical inputs, pseudopotentials and programs: replay the stored output instead of computing again
+    const key = cacheEnabled() ? await runKey(steps, pseudos).catch(() => null) : null;
+    const hit = key && await cacheGet(key);
+    if (hit && hit.lines.length === steps.length) {
+      hit.lines.forEach((lines, i) => { onStep?.(i, steps[i].label); for (const l of lines) onLine?.(l, i); });
+      return Object.assign(hit.results, { cached: { created: hit.created, ms: hit.ms } });
+    }
     if (this.state.status === 'loading') await new Promise((r) => { this.pending = r; });
-    return new Promise((resolve, reject) => {
+    const lines = steps.map(() => []);
+    const results = await new Promise((resolve, reject) => {
       const id = this.nextId++;
-      this.job = { id, resolve, reject, onLine, onStep };
+      this.job = { id, resolve, reject, onStep, onLine: (l, i, err) => { lines[i]?.push(l); onLine?.(l, i, err); } };
       this.setState({ status: 'running' });
       this.worker.postMessage({ type: 'run', jobId: id, steps, pseudos });
     });
+    if (key && results.length === steps.length && results.every((r) => !r.error && r.exitCode === 0)) {
+      // awaited: the Storage card refreshes its count when the run returns (cachePut never throws)
+      await cachePut({ key, lines, results, ms: results.reduce((t, r) => t + (r.ms || 0), 0) });
+    }
+    return results;
+  }
+
+  /** Fetch a program (module text + wasm) for the worker; these requests go through the service worker (offline use). */
+  async supply(name) {
+    const worker = this.worker;
+    const base = new URL('qe/', document.baseURI);
+    const get = async (file, kind) => {
+      const r = await fetch(new URL(file, base));
+      // static hosts often answer unknown paths with the app's index.html
+      if (!r.ok || /text\/html/.test(r.headers.get('content-type') || '')) throw new Error(`${file}: ${r.status}`);
+      return kind === 'text' ? r.text() : r.arrayBuffer();
+    };
+    try {
+      const [js, wasm] = await Promise.all([get(name + '.js', 'text'), get(name + '.wasm', 'bytes')]);
+      worker.postMessage({ type: 'program', name, js, wasm }, [wasm]);
+    } catch (e) {
+      worker.postMessage({ type: 'program', name, error: `${name}.x is not available (${e.message}); offline, only programs used before can run` });
+    }
   }
 
   /** Abort the running job: the worker is killed and a fresh one is started. */

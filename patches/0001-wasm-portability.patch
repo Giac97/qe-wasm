@@ -330,6 +330,66 @@ index 3e60c76..fd8ada1 100644
               ENDIF
               !
            ENDIF
+diff --git a/PW/src/electrons.f90 b/PW/src/electrons.f90
+index e37f322..7c42452 100644
+--- a/PW/src/electrons.f90
++++ b/PW/src/electrons.f90
+@@ -796,6 +796,9 @@ SUBROUTINE electrons_scf ( printout, exxen )
+         ! ... The mixing is done on pool 0 only (image parallelization
+         ! ... inside mix_rho => rho_ddot => PAW_ddot is no longer there)
+         !
++        ! ... Plane-Wave Lab: with PWLAB_SCF_DUMP set, save what goes into this iteration
++        CALL pwlab_scf_dump()
++        !
+         IF ( my_pool_id == root_pool ) THEN
+             CALL mix_rho( rho, rhoin, &
+                 mixing_beta, dr2, tr2_min, iter, nmix, iunmix, conv_elec )
+@@ -1194,6 +1197,45 @@ SUBROUTINE electrons_scf ( printout, exxen )
+ 9120 FORMAT(/'     convergence NOT achieved after ',i3,' iterations: stopping' )
+   !
+   CONTAINS
++     !
++     !-----------------------------------------------------------------------
++     SUBROUTINE pwlab_scf_dump()
++       !-----------------------------------------------------------------------
++       !! Plane-Wave Lab (teaching app): if the environment variable PWLAB_SCF_DUMP is set, write the
++       !! ingredients of the current SCF iteration to pwlab-scf-<iter>.dat in the working directory,
++       !! before mixing: input and output density, the Hartree and Hartree+xc potentials of the input
++       !! density, the local ionic potential, Kohn-Sham eigenvalues and occupations, energy terms.
++       !! Fortran unformatted sequential records (serial runs only); nothing happens without the variable.
++       !
++       USE wvfct, ONLY : wg
++       !
++       CHARACTER(LEN=16) :: flag
++       CHARACTER(LEN=32) :: fname
++       INTEGER :: st, ln, iun
++       REAL(DP) :: eh, ch
++       REAL(DP), ALLOCATABLE :: vh(:,:)
++       !
++       CALL get_environment_variable( 'PWLAB_SCF_DUMP', flag, ln, st )
++       IF ( st /= 0 .OR. ln == 0 .OR. .NOT. ionode ) RETURN
++       ALLOCATE( vh(dfftp%nnr,nspin) )
++       vh(:,:) = 0.0_dp
++       CALL v_h( rhoin%of_g(:,1), eh, ch, vh )
++       WRITE( fname, '("pwlab-scf-",I0,".dat")' ) iter
++       OPEN( NEWUNIT=iun, FILE=TRIM(fname), FORM='unformatted', STATUS='replace' )
++       WRITE( iun ) 1, iter, dfftp%nr1, dfftp%nr2, dfftp%nr3, dfftp%nr1x, dfftp%nr2x, dfftp%nnr, &
++                    nspin, nks, nbnd, MERGE(1, 0, lgauss)
++       WRITE( iun ) alat, at, omega, nelec, ef, eband, deband, ehart, etxc, etxcc, ewld, demet, eh
++       WRITE( iun ) xk(:,1:nks), wk(1:nks)
++       WRITE( iun ) et(:,1:nks), wg(:,1:nks)
++       WRITE( iun ) REAL( rhoin%of_r(:,1), KIND=4 )
++       WRITE( iun ) REAL( rho%of_r(:,1), KIND=4 )
++       WRITE( iun ) REAL( vh(:,1), KIND=4 )
++       WRITE( iun ) REAL( v%of_r(:,1), KIND=4 )
++       WRITE( iun ) REAL( vltot(:), KIND=4 )
++       CLOSE( iun )
++       DEALLOCATE( vh )
++       !
++     END SUBROUTINE pwlab_scf_dump
+      !
+      !-----------------------------------------------------------------------
+      SUBROUTINE compute_magnetization()
 diff --git a/PW/src/fcp_relaxation.f90 b/PW/src/fcp_relaxation.f90
 index 254dd0e..7f454b7 100644
 --- a/PW/src/fcp_relaxation.f90

@@ -11,6 +11,16 @@ export const EXPECT = {
   'scf/Al': { ...budget, 'SCF iterations': [3, 12], 'Fermi energy': [6, 10] },
   'scf/MgO': { ...budget, 'SCF iterations': [5, 30] },
 
+  // ELF with the norm-conserving set (scf + 2 × pp.x); measured natively and in wasm: Si/C 0.95 at the bond centre,
+  // Al cell average 0.50 (uniform gas), MgO 0.68 halfway / 0.85 at the O shell, lone pairs H2O 0.92, NH3 0.95, CH4 none (0.26)
+  'elf/Si': { ...budget, 'ELF halfway between neighbours': [0.9, 1] },
+  'elf/C': { ...budget, 'ELF halfway between neighbours': [0.9, 1] },
+  'elf/Al': { ...budget, 'Cell average': [0.45, 0.55] },
+  'elf/MgO': { ...budget, 'ELF halfway between neighbours': [0.55, 0.8], 'Highest ELF on the line': [0.75, 0.95] },
+  'elf/H2O': { ...budget, 'Lone-pair maximum': [0.85, 0.97] },
+  'elf/NH3': { ...budget, 'Lone-pair maximum': [0.9, 0.99] },
+  'elf/CH4': { ...budget, 'Lone-pair maximum': [0.1, 0.45] },
+
   'cutoff/Si': { ...budget, 'Energy converged at': [20, 32] },
   'cutoff/C': { ...budget, 'Energy converged at': [80, 100] },
   // 2026-10-31 licence-clean set: own NC Al converges at 25 Ry, pslibrary US Cu at 60 Ry (native: tools/validate-lda-set.py)
@@ -31,6 +41,13 @@ export const EXPECT = {
   'xc/Al': { secs: [0, 60], 'a₀ LDA': [3.96, 4.01], 'a₀ PBE': [4.02, 4.07], 'B₀ LDA': [70, 100], 'B₀ PBE': [65, 95] },
 
   // ld1.x → pw.x; native: Si 2.0/2.2 bohr → 30 Ry, C 1.3/1.4 → 80 Ry, Al 2.2/2.4 → 25 Ry (1 mRy/atom)
+  // one pw.x run with the per-iteration dump (PWLAB_SCF_DUMP); iterations at the lesson's default β = 0.3
+  'scfloop/Si': { ...budget, 'SCF iterations': [5, 14] },
+  'scfloop/Al': { ...budget, 'SCF iterations': [3, 12], 'Fermi energy': [6, 10] },
+  'scfloop/MgO': { ...budget, 'SCF iterations': [8, 25] },
+  // Al(001) slab, plain Broyden at β = 0.7: charge sloshing, 19 iterations in the CLI run
+  'scfloop/Al001': { ...budget, 'SCF iterations': [12, 30], 'Fermi energy': [0, 4] },
+
   'pseudo/Si': { secs: [0, 60], 'Cutoff for 1 mRy/atom': [25, 35], 'Transferability': [1, 5] },
   'pseudo/C': { secs: [0, 60], 'Cutoff for 1 mRy/atom': [60, 100], 'Transferability': [5, 15] },
   'pseudo/Al': { secs: [0, 60], 'Cutoff for 1 mRy/atom': [20, 30], 'Transferability': [0, 5] },
@@ -67,6 +84,10 @@ export const EXPECT = {
   'vibrations/CO': { ...budget, Vibrations: [1950, 2350] },
   'vibrations/Si': { ...budget, 'Optical phonon at Γ': [450, 560] },
   'vibrations/C': { secs: [0, 45], 'Optical phonon at Γ': [1150, 1400] },   // 6 runs at the converged 90 Ry
+  // 12-bohr box; native reference for H₂O (same box): 1532 / 3649 / 3756 cm⁻¹, 74 / 4.5 / 72 km/mol (build/ir/box.py)
+  'ir/H2O': { secs: [0, 120], 'Strongest band': [1450, 3850], 'IR-active vibrations': [3, 3], 'Dipole moment': [1.7, 2.1] },
+  'ir/CO2': { secs: [0, 150], 'Strongest band': [2250, 2500], 'IR-active vibrations': [3, 3], 'Dipole moment': [0, 0.05] },
+  'ir/CO': { secs: [0, 90], 'Strongest band': [2000, 2300], 'IR-active vibrations': [1, 1] },
   'twod/graphene': { secs: [0, 60], 'Gap at K': [0, 0.05], 'Fermi velocity': [0.7, 1.1] },
   'twod/hBN': { secs: [0, 60], 'Gap at K': [4.2, 5.2] },
 };

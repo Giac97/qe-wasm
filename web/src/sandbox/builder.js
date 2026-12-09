@@ -14,7 +14,7 @@ export const DEFAULT_STATE = {
   proto: 'diamond', species: ['Si'], a: null, ca: null, u: null, supercell: [1, 1, 1], rattle: false,
   molecule: 'H2O', start: 0,
   imported: null,                   // {name, cell (Å) | null, atoms: [{s, x, y, z}] (Å), periodic}
-  task: 'scf',                      // scf | relax | vc-relax | bands | eos
+  task: 'scf',                      // scf | relax | vc-relax | bands | eos | ir (molecules)
   functional: 'LDA',                // LDA (bundled) | PBE (SSSP mirror)
   electrons: 'auto', smearing: 'mv', degauss: 0.02, magnetism: false,
   accuracy: 'normal',               // fast | normal | accurate
@@ -206,11 +206,13 @@ export function generate(st, cat) {
   let task = st.task;
   const bandsPath = S.kind === 'proto' ? pathFor(S.proto.ibrav, S.p.ca) : null;
   if (!S.periodic && ['vc-relax', 'bands', 'eos'].includes(task)) { warnings.push(`"${task}" needs a crystal; running scf instead.`); task = 'scf'; }
+  if (S.periodic && task === 'ir') { warnings.push('The IR spectrum is computed for molecules; running scf instead.'); task = 'scf'; }
   if (task === 'bands' && !bandsPath) { warnings.push('Band paths are available for the built-in prototypes without supercells; running scf instead.'); task = 'scf'; }
 
   // species: one per element, mass 0 → pw.x uses its internal standard atomic weight
   const speciesLines = elements.map((e) => `  ${e.padEnd(2)}  0.0  ${table[e].file}`);
-  const control = [`calculation = '${task === 'bands' || task === 'eos' ? 'scf' : task}'`, 'tstress = .true.', 'tprnfor = .true.'];
+  // the IR spectrum starts with a relaxation; its displaced runs are made from that input (lessons/l14-ir.jsx)
+  const control = [`calculation = '${task === 'bands' || task === 'eos' ? 'scf' : task === 'ir' ? 'relax' : task}'`, 'tstress = .true.', 'tprnfor = .true.'];
   if (task === 'relax' || task === 'vc-relax') control.push('forc_conv_thr = 1.0d-3');
   const system = [];
   let cellCard = '', posCard;
@@ -236,8 +238,10 @@ export function generate(st, cat) {
     system.push('nspin = 2');
     elements.forEach((e, i) => system.push(`starting_magnetization(${i + 1}) = ${MAGNETIC.has(e) || e === 'O' ? 0.5 : 0.2}`));
   }
-  if (!S.periodic) system.push("assume_isolated = 'mt'");
-  const electrons = [`conv_thr = ${st.conv.toExponential(0).replace('e', 'd')}`, `mixing_beta = ${st.beta}`];
+  // Makov–Payne prints the dipole moment that the IR intensities need; forces need a tight SCF for finite differences
+  if (!S.periodic) system.push(`assume_isolated = '${task === 'ir' ? 'makov-payne' : 'mt'}'`);
+  const conv = task === 'ir' ? Math.min(st.conv, 1e-10) : st.conv;
+  const electrons = [`conv_thr = ${conv.toExponential(0).replace('e', 'd')}`, `mixing_beta = ${st.beta}`];
   const body = `&control
   ${control.join('\n  ')}
 /
@@ -247,7 +251,7 @@ export function generate(st, cat) {
 &electrons
   ${electrons.join('\n  ')}
 /
-${task === 'relax' || task === 'vc-relax' ? '&ions\n/\n' : ''}${task === 'vc-relax' ? '&cell\n/\n' : ''}ATOMIC_SPECIES
+${task === 'relax' || task === 'vc-relax' || task === 'ir' ? '&ions\n/\n' : ''}${task === 'vc-relax' ? '&cell\n/\n' : ''}ATOMIC_SPECIES
 ${speciesLines.join('\n')}
 ${cellCard}${posCard}
 ${S.periodic ? `K_POINTS automatic\n  ${kpts.join(' ')}  ${shift} ${shift} ${S.twoD ? 0 : shift}` : 'K_POINTS gamma'}

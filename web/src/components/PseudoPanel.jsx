@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { userPseudos, pseudosOf, pseudoLibrary } from '../engine/engine.js';
+import { userPseudos, pseudosOf, pseudoLibrary, BUNDLED_SOURCE } from '../engine/engine.js';
 import { setParam, setSpeciesFile } from '../qe/input.js';
 import { elementOf } from '../qe/elements.js';
 import bundled from '../pseudos.json' with { type: 'json' };
@@ -13,13 +13,6 @@ export const CELLS = TABLE.split(' ').map((c) => { const [el, r, col] = c.split(
 
 const heavy = (c) => c.wfc > 60 || c.rho > 600;
 const kb = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} kB`);
-
-// where the bundled files come from (docs/PSEUDO-LICENSES.md); shown like the sources of library entries
-const BUNDLED_SOURCE = (file) => (/_psl\./.test(file)
-  ? { name: 'pslibrary 1.0.0, generated with ld1.x', license: 'GPL-2.0-or-later', license_url: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html', reference: 'A. Dal Corso, Comput. Mater. Sci. 95, 337 (2014)' }
-  : /_pwlab\./.test(file)
-    ? { name: 'Plane-Wave Lab recipe (Troullier–Martins), generated with ld1.x', license: 'GPL-3.0-or-later', license_url: 'https://www.gnu.org/licenses/gpl-3.0.en.html', reference: 'recipe in the file (PP_INPUTFILE)' }
-    : null);
 
 /** All options for every element: bundled LDA files and library entries. */
 function catalogue(lib) {

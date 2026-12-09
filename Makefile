@@ -11,7 +11,7 @@ CONTAINER ?= qewasm
 HERE      := $(abspath .)
 EXEC       = docker exec $(CONTAINER)
 
-.PHONY: all toolchain lapack fftw src pw pseudos web serve test e2e bench compare clean distclean
+.PHONY: all toolchain lapack fftw src pw pseudos web serve pages test e2e bench compare clean distclean
 
 all: web
 
@@ -69,6 +69,12 @@ web: pw pseudos web/node_modules
 
 serve:
 	cd web && npx vite preview --host
+
+# GitHub Pages: build web/dist from the programs already in web/public/qe (run `make pw` first after changing them)
+# and push it to the gh-pages branch of $(REMOTE) (tools/deploy-pages.sh; DRY=1 to only build)
+REMOTE ?= origin
+pages: pseudos web/node_modules
+	REMOTE=$(REMOTE) tools/deploy-pages.sh $(if $(DRY),--dry-run)
 
 # unit tests (Node); browser regression against a running `make serve` (about 25 min)
 test:

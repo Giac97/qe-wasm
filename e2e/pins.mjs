@@ -4,7 +4,8 @@ import { chromium } from 'playwright-core';
 const url = process.argv[2] || 'http://localhost:4173/';
 const out = new URL('./shots/', import.meta.url).pathname;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1480, height: 960 } });
+const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, serviceWorkers: 'block' });
+await page.addInitScript(() => { try { localStorage.setItem('pwlab.cache', 'off'); } catch {} });   // compute, don't replay
 const problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
 await page.goto(url);

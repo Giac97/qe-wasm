@@ -288,6 +288,54 @@
   "size": 229611
  },
  {
+  "element": "H",
+  "file": "H.pz-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
+  "type": "NC",
+  "zValence": 1.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 45,
+    "rho": 180
+   },
+   "normal": {
+    "wfc": 60,
+    "rho": 240
+   },
+   "high": {
+    "wfc": 80,
+    "rho": 320
+   }
+  },
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local s",
+  "size": 115398
+ },
+ {
+  "element": "Mg",
+  "file": "Mg.pz-n-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
+  "type": "NC",
+  "zValence": 2.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 25,
+    "rho": 100
+   },
+   "normal": {
+    "wfc": 35,
+    "rho": 140
+   },
+   "high": {
+    "wfc": 50,
+    "rho": 200
+   }
+  },
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local d, NLCC, no semicore (MgO a0 −1.6 %)",
+  "size": 250629
+ },
+ {
   "element": "Mg",
   "file": "Mg.pz-spnl-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
@@ -336,6 +384,30 @@
   "size": 639923
  },
  {
+  "element": "N",
+  "file": "N.pz-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
+  "type": "NC",
+  "zValence": 5.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 55,
+    "rho": 220
+   },
+   "normal": {
+    "wfc": 70,
+    "rho": 280
+   },
+   "high": {
+    "wfc": 90,
+    "rho": 360
+   }
+  },
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local p, hard: first-row element",
+  "size": 187737
+ },
+ {
   "element": "Ni",
   "file": "Ni.pz-n-rrkjus_psl.1.0.0.UPF",
   "functional": "LDA",
@@ -382,6 +454,30 @@
   "kind": "LDA · ultrasoft",
   "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft",
   "size": 645755
+ },
+ {
+  "element": "O",
+  "file": "O.pz-tm_pwlab.1.0.UPF",
+  "functional": "PZ",
+  "type": "NC",
+  "zValence": 6.0,
+  "cutoffs": {
+   "low": {
+    "wfc": 55,
+    "rho": 220
+   },
+   "normal": {
+    "wfc": 70,
+    "rho": 280
+   },
+   "high": {
+    "wfc": 90,
+    "rho": 360
+   }
+  },
+  "kind": "PZ · norm-conserving",
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local p, hard: first-row element",
+  "size": 189440
  },
  {
   "element": "Si",

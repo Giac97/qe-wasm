@@ -12,14 +12,22 @@ const programs = {};   // name -> Promise<{factory, compiled, size}>
 
 const post = (msg) => self.postMessage(msg);
 
+// The main thread fetches the programs (its requests go through the service worker, so this works offline; a worker's
+// own requests may not) and transfers them here: the module text is imported from a Blob URL, the wasm bytes compiled.
+const supplied = {};   // name -> {resolve}
+function fetchProgram(name) {
+  return new Promise((resolve) => { supplied[name] = { resolve }; post({ type: 'need', name }); });
+}
+
 function load(name) {
   programs[name] ??= (async () => {
-    const { default: factory } = await import(/* @vite-ignore */ base + name + '.js');
-    const resp = await fetch(base + name + '.wasm');
-    if (!resp.ok) throw new Error(`${name}.x is not available (${resp.status})`);
-    const size = Number(resp.headers.get('content-length')) || 0;
+    const { js, wasm, error } = await fetchProgram(name);
+    if (error) throw new Error(error);
+    const url = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
+    const { default: factory } = await import(/* @vite-ignore */ url);
+    const size = wasm.byteLength;
     try {
-      return { factory, compiled: await WebAssembly.compileStreaming(resp), size };
+      return { factory, compiled: await WebAssembly.compile(wasm), size };
     } catch (e) {
       // the build uses WebAssembly SIMD (Chrome/Edge 91+, Firefox 89+, Safari 16.4+)
       if (e instanceof WebAssembly.CompileError) throw new Error(`This browser cannot run ${name}.x: it needs WebAssembly SIMD (Chrome or Edge 91+, Firefox 89+, Safari 16.4+). ${e.message}`);
@@ -92,6 +100,7 @@ async function runStep(step, pseudos, carry, jobId, index) {
       m.ENV.ESPRESSO_PSEUDO = '/pseudo';
       m.ENV.ESPRESSO_TMPDIR = '/work/tmp';
       m.ENV.OMP_NUM_THREADS = '1';
+      for (const [k, val] of Object.entries(step.env || {})) m.ENV[k] = String(val);   // e.g. PWLAB_SCF_DUMP
     }],
   });
   const { FS } = mod;
@@ -124,7 +133,13 @@ async function runStep(step, pseudos, carry, jobId, index) {
   for (const [p, d] of Object.entries(outFiles)) {
     if (p.endsWith('data-file-schema.xml')) xml = new TextDecoder().decode(d);
   }
-  return { exitCode: exitCode ?? 0, error, ms, files: outFiles, xml, outputs: program === 'pw' ? {} : outputs(FS, inputName, carry) };
+  // step.keep: name prefix of binary files written next to the input that the caller wants back (bytes, not text)
+  const binary = {};
+  if (step.keep) for (const [p, d] of Object.entries(outFiles)) {
+    const name = p.slice(6);
+    if (p.startsWith('/work/') && !name.includes('/') && name.startsWith(step.keep)) { binary[name] = d; delete outFiles[p]; }
+  }
+  return { exitCode: exitCode ?? 0, error, ms, files: outFiles, xml, binary, outputs: program === 'pw' ? {} : outputs(FS, inputName, carry) };
 }
 
 async function runJob({ jobId, steps, pseudos }) {
@@ -134,7 +149,7 @@ async function runJob({ jobId, steps, pseudos }) {
     post({ type: 'step', jobId, step: i, label: steps[i].label });
     const r = await runStep(steps[i], pseudos, carry, jobId, i);
     carry = r.files;
-    results.push({ exitCode: r.exitCode, error: r.error, ms: r.ms, xml: r.xml, outputs: r.outputs });
+    results.push({ exitCode: r.exitCode, error: r.error, ms: r.ms, xml: r.xml, outputs: r.outputs, ...(steps[i].keep ? { binary: r.binary } : {}) });
     if (r.error || r.exitCode !== 0) break;
   }
   post({ type: 'done', jobId, results });
@@ -143,7 +158,8 @@ async function runJob({ jobId, steps, pseudos }) {
 self.onmessage = async (ev) => {
   const msg = ev.data;
   try {
-    if (msg.type === 'init') await init(msg.base);
+    if (msg.type === 'program') supplied[msg.name]?.resolve(msg);
+    else if (msg.type === 'init') await init(msg.base);
     else if (msg.type === 'run') await runJob(msg);
   } catch (e) {
     post({ type: 'fatal', jobId: msg.jobId, error: String(e && e.stack ? e.stack : e) });

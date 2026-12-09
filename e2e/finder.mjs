@@ -4,7 +4,8 @@ import { chromium } from 'playwright-core';
 const url = process.argv[2] || 'http://localhost:4173/';
 const out = new URL('./shots/', import.meta.url).pathname;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1480, height: 960 } });
+const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, serviceWorkers: 'block' });
+await page.addInitScript(() => { try { localStorage.setItem('pwlab.cache', 'off'); } catch {} });   // compute, don't replay
 const problems = [], fetched = [];
 page.on('pageerror', (e) => problems.push(e.message));
 page.on('response', (r) => { if (r.url().includes('pseudo-library/') && !r.url().endsWith('index.json')) fetched.push(`${r.status()} ${r.url().split('/').pop()}`); });
@@ -25,6 +26,7 @@ const usedRows = await page.$$eval('.pp-used tr', (rs) => rs.map((r) => r.textCo
 console.log('used:', usedRows.join(' | '));
 await page.screenshot({ path: out + 'finder.png' });
 await page.click('.tabs button:has-text("Input")');
+await page.waitForSelector('.cm-content');   // the editor mounts after the tab switch
 const text = await page.$eval('.cm-content', (e) => e.innerText);
 console.log('input has SSSP file:', /Si\.pbe-n-rrkjus_psl\.1\.0\.0\.UPF/.test(text), '| cutoffs:', (text.match(/ecutwfc = \S+|ecutrho = \S+/g) || []).join(', '));
 await page.click('.btn.run');

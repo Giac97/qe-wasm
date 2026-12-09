@@ -14,6 +14,7 @@ make pw                    # rebuild/relink pw.x, projwfc.x, pp.x, ld1.x → bui
                            # one program: docker exec qewasm bash /w/tools/build-qe.sh projwfc
 make web                   # vite build → web/dist
 make serve                 # vite preview on :4173 (needed by the e2e scripts)
+make pages [DRY=1]         # GitHub Pages: build web/dist, push it to the gh-pages branch (tools/deploy-pages.sh)
 make compare               # native vs wasm over the QE test-suite (≈10 min; parallelism via JOBS, default 6). Redirect to build/compare.log
 
 cd web && npx vite dev     # app with hot reload (needs web/public/qe from `make pw`)
@@ -30,6 +31,8 @@ node e2e/finder.mjs http://localhost:4173/                          # Pseudo Fin
 node e2e/sandbox.mjs http://localhost:4173/                         # guided/expert sandbox: tasks, import, cost block, round trip
 node e2e/steps.mjs http://localhost:4173/                           # step editor: edit a later step (lesson + expert workflow), run, check
 node e2e/post.mjs http://localhost:4173/                            # projwfc.x PDOS / fat bands, pp.x density (lesson + expert step)
+node e2e/offline.mjs http://localhost:4173/                         # service worker precache, result-cache replay, a run with the network off
+NATIVE_BIN=/path/to/qe/bin node e2e/download.mjs http://localhost:4173/   # ⇩ .zip before/after runs; with NATIVE_BIN also runs run.sh natively
 python3 -I tools/compare-post.py /path/to/native/bin                # projwfc.x, pp.x, ld1.x: wasm vs native, number by number
 python3 -I tools/gen-pslibrary.py --ld1 /path/to/native/ld1.x [--check]   # LDA pslibrary twins → web/public/pseudo (then pseudo-meta.py)
 python3 -I tools/gen-lda-set.py --ld1 /path/to/native/ld1.x --test     # the bundled LDA set → build/lda-set (copy to web/public/pseudo)
@@ -79,6 +82,16 @@ the host has no wasm flang or emcc. The e2e scripts use the host's `/usr/bin/goo
 | `web/src/components/PseudoPanel.jsx` | Pseudo Finder: periodic table, per-file cutoffs/licence/reference, "use in input", recommended cutoffs |
 | `docs/PSEUDO-LICENSES.md` | licence findings and their sources. **Read before adding a pseudopotential set** |
 | `web/src/sandbox/` | guided sandbox: `builder.js` (state → input/plan, header with state + hash, pure and Node-testable), `prototypes.js`, `importers.js` (XYZ/POSCAR/CIF), `cost.js` (fitted time/memory estimate), `GuidedBuilder.jsx`, `SandboxPanel.jsx` (Guided/Expert) |
+| `web/public/sw.js`, `web/vite.config.js` (`precache()`), `web/public/manifest.webmanifest` | service worker: on install stores the core (app shell + pw.x); every other file of the build when first used (versioned cache), all of them on "Save everything" (Storage card; remembered in `localStorage['pwlab.offline']`). File list with sizes and core flag written into `dist/sw.js` at build time; SSSP files go to a runtime cache kept across versions |
+| `web/src/engine/cache.js`, `web/src/components/StoragePanel.jsx` | result cache in IndexedDB (`runs` + small `meta` store for stats/eviction); sidebar *Storage* card |
+| `web/src/engine/bundle.js`, `web/src/engine/zip.js` | *⇩ .zip* of a calculation (inputs, pseudopotentials + `SOURCES.txt`, outputs, `run.sh`, README); dependency-free ZIP writer (`CompressionStream('deflate-raw')`, stored as fallback) |
+| `web/src/qe/ir.js`, `web/src/lessons/l14-ir.jsx` | IR spectra: Born charges from Makov–Payne dipoles, intensities, `irPlan` (which displacements), `mirrorZ`; the lesson exports `runInfrared` + `IRView`, also used by the sandbox's IR task |
+| `web/src/qe/scfdump.js`, `web/src/lessons/l15-scfloop.jsx`, `web/src/components/FieldSlice.jsx` | *Inside the SCF loop*: reader for the per-iteration dump (below), the lesson (loop diagram, stations, timeline), field maps on a plane with a fixed or diverging colour scale |
+| `web/src/qe/elf.js`, `web/src/lessons/l16-elf.jsx` | ELF lesson: profiles, minimal images, off-bond (lone-pair) maximum; swaps in the norm-conserving set (`*_tm_pwlab`) and molecule geometries relaxed with it |
+| `web/src/landing/`, `web/about.html`, `web/src/report.js` | start page (bare URL, no hash) with the SCF animation (`ScfHero.jsx`, real data in `scf-si.json` from `tools/landing-scf.mjs`); a static about page (second Vite entry, readable without JS); "Report a problem" (GitHub issue form, pre-filled) |
+| `web/src/components/three-setup.js` | shared three.js stage (environment lighting, neutral tone mapping, fog, render-on-demand, reset/rotate/PNG); `StructureView` exports `ViewTools` and `textSprite` |
+| `web/src/theme.js`, `web/src/components/Icon.jsx` | light/dark/auto theme (`<html data-theme>`, set before paint by an inline script in `index.html`); inline SVG icons (no emoji or text glyphs as icons) |
+| `tools/deploy-pages.sh` | GitHub Pages: build with `VITE_SOURCE_URL` from the git remote, `.nojekyll`, size checks, force-push `web/dist` as one commit to `gh-pages` |
 | `e2e/expect.mjs` | acceptance windows (tile value ranges + time budget) per `lesson/system` |
 | `docs/PLAN.md` | **start here**: status checklist, next milestones, open questions, how to resume; then the plan, decisions and measured data |
 | `build/`, `src/`, `downloads/`, `pseudo/`, `scratch/` | generated or cached, gitignored. `pseudo/` is the test-suite download cache, not the app's library |
@@ -141,6 +154,75 @@ redirect: use `curl -L`.
 - `.plot-empty` is `position: absolute; inset: 0`. It must sit inside a positioned parent (`.plot` or `.card`), or it covers
   the page and swallows clicks (that once disabled the Run button).
 - `pkill -f "vite preview"` also matches and kills the shell running it. Stop the background task by id instead.
+
+**Offline and the result cache.**
+- Requests from a Web Worker are *not* reliably served by the page's service worker (the worker's `import()` of `qe/pp.js`
+  failed offline). So the worker never fetches programs: it posts `{type: 'need', name}` and `engine.js` (main thread,
+  SW-controlled) answers with the `.js` text and `.wasm` bytes (`supply()`); the worker imports the module from a Blob URL.
+- `engine.run` looks the run up before executing: key = sha256 of `__CORE_VERSION__` (hash of `public/qe/*.wasm`, injected by
+  Vite), every step's program + input, and every pseudopotential's bytes. A hit replays the stored stdout lines through the
+  normal callbacks and returns the stored results plus `results.cached`. Only runs whose steps all succeeded are stored.
+- e2e scripts compute, they don't replay: every page sets `localStorage['pwlab.cache'] = 'off'` in an init script and is
+  opened with `serviceWorkers: 'block'`. Only `e2e/offline.mjs` uses the service worker and the cache. Keep that in new scripts.
+- In dev (`vite dev`) no service worker is registered (`main.jsx` registers it only in production builds).
+
+**⇩ .zip.** App's `run()` records every step that `ctx.run` executed (program, input, stdout, XML, output files) in
+`lastRun.current[slot + ':steps']`; the zip uses them when the last run was for the current input, otherwise
+`lesson.downloadSteps?.(values, sys, input)` (the sandbox: its task plan), else the lesson's `steps`, else the editor input.
+A lesson whose `execute` builds inputs on the fly (sweeps, displacements) needs nothing extra: after a run they are all
+recorded. `run.sh` mirrors the worker: one shared outdir, steps in order, an ld1.x step's `file_pseudopw` copied into `pseudo/`.
+`lesson.downloadExtras?.(data, values, sys, input)` adds files, `run.sh` lines (run in `native/`) and README lines for a
+finished run: the IR lesson and the sandbox's IR task add `results/`, `ir.py` (`web/src/qe/ir.py`, imported `?raw`; mirror
+any change of `qe/ir.js` there) and `inputs/dfpt/` (`dfptInputs`). ph.x's Born charges need more cutoff than the
+finite-difference dipoles (H₂O: sum rule broken by 0.50 e at 30 Ry, 0.03 e at 45 Ry), hence the DFPT relaxation at 1.5×;
+dynmat.x writes its own `dynmat.out` (eigenvectors), so its stdout goes to `dynmat.stdout`.
+`pseudosOf` now lives in `qe/input.js` (Node-importable; `engine.js` re-exports it).
+
+**SCF dump (patch in `PW/src/electrons.f90`).** With the environment variable `PWLAB_SCF_DUMP` set, `electrons_scf`
+calls `pwlab_scf_dump()` just before `mix_rho` and writes `pwlab-scf-<iter>.dat` in the working directory: ρ_in, ρ_out,
+V_H[ρ_in] (from `v_h`), V_Hxc[ρ_in] (`v%of_r`), V_loc (`vltot`) as real(4) on the dense FFT grid (`nr1x` stride), plus
+eigenvalues, weights and energy terms; Fortran unformatted records, read by `qe/scfdump.js`. Without the variable nothing
+changes (`make compare` checks that). A step sets it with `{ env: { PWLAB_SCF_DUMP: '1' }, keep: 'pwlab-scf-' }`:
+the worker passes `env` into `ENV` and returns files named `keep*` as bytes in `results[i].binary` (also cached; the cache
+key includes `env`/`keep`). The first iteration may be dumped twice ("Threshold (ethr) too large"): the second overwrites.
+Checked: ∫ρ = N_e, ½∫ρ_in V_H = pw.x's Hartree energy, last-iteration HOMO = printed HOMO, Broyden's first step = β.
+
+**ELF needs norm-conserving pseudopotentials.** pp.x builds ELF (`plot_num = 8`) from the kinetic-energy density of the
+smooth wavefunctions, which misses the ultrasoft augmentation charge: Si with the US file gives ELF 0.73 at the nucleus
+and 0.85 just outside (NC: 0.00), while the bond centre agrees (0.95). The bundled set therefore has NC H, N, O, Mg next to
+Si, C, Al (`tools/gen-lda-set.py`, validated natively: H₂O 0.974 Å / 104.85°, NH₃ 1.022 Å / 107.5°, CH₄ 1.094 Å at 70 Ry).
+Molecules in a box wrap across the cell in pp.x's cube: use `minimalImage` for bond vectors.
+
+**Start page (2026-12).** A bare URL shows `Landing` instead of lesson 1; `#` (the sidebar logo) goes back. It shows the
+engine pill with `.engine-dot`/`.engine-sub`, so e2e scripts that open the bare URL and wait for `.engine-dot.ready` still
+work. Its buttons use `.btn.primary`, never `.btn.run` (the e2e scripts click `.btn.run`). `index.html`/`about.html` take
+`%VITE_SITE_URL%` and `%VITE_SOURCE_URL%` (set by `tools/deploy-pages.sh`; empty locally). After changing the SCF dump or
+the SCF-loop defaults, regenerate `web/src/landing/scf-si.json` (header of `tools/landing-scf.mjs`) and `web/public/og.png`.
+
+**Density pictures use the norm-conserving set.** `normConserving(sys)` (systems/index.js) swaps in the project's NC files;
+lesson 1 and ELF use it (the pslibrary Mg keeps 2s2p semicore, which dominates any MgO density map). The cutoff lesson
+plots the *signed* error: with a nonlinear core correction (Si, Al) or ultrasoft augmentation (Cu) the energy is not
+variational in the cutoff (native: Si −36.299 Ry at 8 Ry vs −35.609 at 40 Ry); C is monotonic.
+
+**Toggle/tab accessibility is global.** `main.jsx` mirrors the `on` class into `aria-pressed` (segmented, view-toggle,
+chips, prototypes, recipes, step tabs) and gives `.tabs` `role=tablist`/`tab`/`aria-selected`: use those classes for new
+toggles. JSX drops a line break between a closing inline tag and the next word: write `{' '}`.
+
+**3D views must stay cheap.** Software WebGL (headless Chrome, old laptops) takes ~0.35 s per frame for a large transparent
+isosurface; an auto-rotating view plus OrbitControls' damping tail (~150 frames) then blocked the main thread for tens of
+seconds and made e2e clicks time out. `createStage` renders only when visible, caps rotation at ~30 fps, and stops rotating
+(and damping) after three frames more than 90 ms apart.
+
+**Charts and 3D views (2026-12).** `Plot` adds to every chart: a labels-only legend (`legend.live = false`), a cursor
+tooltip, nearest-series focus (≤ 9 series), PNG/CSV buttons; set `tooltip: false` in the options or `tooltip: false` on a
+series to opt out. Canvas fonts must be real family names (`axis()` resolves `--mono`/`--sans`; `var()` does not work in a
+canvas font). 3D views use `createStage` (render on demand: call `stage.invalidate()` after changing the scene).
+
+**IR spectra.** `assume_isolated = 'makov-payne'` makes pw.x print the dipole (`Total … au (Ha), x y z Debye`, parsed into
+`run.dipole`); `'mt'` does not. Relax with the default `forc_conv_thr` (1e-3): with 1e-4 BFGS wandered in the egg-box noise of
+the grid for 30+ steps, and the residual force cancels in central differences anyway. Validated in `web/test/ir.test.js`
+against native DFPT (`ph.x` + `dynmat.x`, `asr = 'no'`; `'zero-dim'` gives a spurious asymmetric-stretch intensity). Box study
+(native, H₂O): intensities drop ~8 % from 12 to 22 bohr, frequencies move < 1 %; the lesson's default is 12 bohr (H₂O ≈ 40 s).
 
 ## Speed (M9)
 
@@ -207,6 +289,23 @@ lesson uses it for normal modes. The structure card has a ▶ button for any tra
 
 ```js
 ```
+
+**Page layout (2026-11-01).** Results column, top to bottom: structure + *Last run* (the generic numbers of the last pw.x
+run as mini tiles, `Tiles mini`, and a small SCF chart), the *Runs* log (every QE run of the last Run: running / ✓ / ⟲
+replayed / ✗, one line after the run), then the lesson's `View`, then pins and the compare table. So a lesson's own
+headline tiles and main plot should come first in its `View`. Stale results (input changed since the run) are dimmed
+(`.is-stale`) and Run gets a dot. Left column: system picker and controls first, Background below (folded once the
+lesson has been run). Phones (≤ 820 px): Run/status/zip in a fixed bottom bar, Run scrolls to the results, the Storage card
+lives in the course menu. Colours: `--faint` and `--accent-text` (orange used as text) meet WCAG AA (4.5:1) on every
+background; use `--accent` only for fills, borders and large text.
+
+**Look (2026-12).** Inter + JetBrains Mono (variable, bundled from `@fontsource-variable`, so they work offline). Themes:
+dark tokens on `:root`, light on `:root[data-theme='light']`; the sidebar's theme button cycles auto → light → dark
+(`localStorage['pwlab.theme']`). Charts and three.js views read the CSS colours when they are built, so App remounts the
+results column (`key={theme}`) on a theme change: keep result state in App (`data`), not in a View's local state, if it
+must survive that. Sliders draw a filled track from `--fill`, which `main.jsx` keeps up to date for every
+`input[type=range]` (no per-lesson code). Cards fade in (`rise`); `prefers-reduced-motion` turns motion off. Icons come from
+`<Icon name=…>`; add new paths there. The first lesson shows a one-time welcome card (`localStorage['pwlab.welcomed']`).
 
 Result cards fold when their title (`.card-head h3`) is clicked; App remembers the state per lesson by title text, so
 keep card titles stable (no live numbers in the `h3`; put those in the `.hint`). The left panel's Background and

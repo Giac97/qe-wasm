@@ -6,7 +6,7 @@ URL=${1:-http://localhost:4173/}
 curl -sf -o /dev/null "$URL" || { echo "no server at $URL: run 'make serve' first"; exit 2; }
 mkdir -p build
 fail=0
-for t in run-lessons steps post sandbox pins finder edge-cases; do
+for t in landing run-lessons steps post sandbox pins finder edge-cases offline download; do
   t0=$(date +%s)
   if node e2e/$t.mjs "$URL" > build/e2e-$t.log 2>&1; then r=ok; else r=FAILED; fail=1; fi
   printf '%-12s %-6s %4ss   %s\n' "$t" "$r" "$(( $(date +%s) - t0 ))" "$(grep -E 'slots passed|slot\(s\) failed|FAILED$| ok$' build/e2e-$t.log | tail -1)"

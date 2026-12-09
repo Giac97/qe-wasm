@@ -13,6 +13,8 @@ import { splitSteps } from '../qe/workflow.js';
 import { birchMurnaghan, pathFromKpoints } from '../qe/analysis.js';
 import { RY_EV } from '../qe/parse.js';
 import { estimate } from '../sandbox/cost.js';
+import { IRView, irExtras, runInfrared } from './l14-ir.jsx';
+import { displacedInput } from '../qe/ir.js';
 
 // the library index, cached once loaded, so that blocked() can stay synchronous
 let LIBRARY = null;
@@ -38,7 +40,7 @@ export default {
         WebAssembly and running in a background thread of your browser. Nothing is sent to a server.
       </p>
       <p>
-        <b>Guided</b> mode builds the input for you: pick a crystal prototype or a molecule (or import a <code>.cif</code>,
+        <b>Guided</b> mode builds the input for you: pick a crystal prototype or a molecule (or import a <code>.cif</code>,{' '}
         <code>.xyz</code> or POSCAR file), a task and an accuracy, and watch the cost estimate. <b>Expert</b> mode is a plain
         editor for any <code>pw.x</code> input — switching to it keeps the generated input as a starting point.
       </p>
@@ -49,6 +51,14 @@ export default {
     </>
   ),
   questions: [],
+  downloadExtras: (data, v, sys, input) => (data.task === 'ir' ? irExtras(data, input) : null),
+  // every input of the task, for "Download .zip" before running (an IR spectrum's displaced runs exist only after the relaxation)
+  downloadSteps: (v, sys, input) => {
+    const h = readHeader(input);
+    if (!h?.intact) return splitSteps(input);
+    const plan = stepsFor(generate(h.state, catalogue(LIBRARY)));
+    return plan.jobs || plan.steps.map((st, k) => (k ? st : { ...st, input }));
+  },
   // a builder input that cannot run yet carries "! not runnable" lines; builder jobs estimated as too heavy are blocked too
   blocked: (input) => {
     const m = /^! not runnable: (.*)$/m.exec(input);
@@ -89,6 +99,9 @@ export default {
         pts.push({ V: v0 * factors[i] ** 3, E: run.energy, P: run.pressure });
         ctx.set({ task: 'eos', pts: [...pts], nat: gen.meta.nat });
       }
+    } else if (gen.task === 'ir') {
+      const start = gen.structure.atoms.map((a) => ({ ...a }));
+      ctx.set({ task: 'ir', ...(await runInfrared(ctx, ctx.input, (pos) => displacedInput(ctx.input, pos), start)) });
     } else {
       // the task, plus a pp.x step if the builder asks for a visualisation
       const { steps, viz } = stepsFor(gen);
@@ -127,7 +140,8 @@ function VizSlice({ cube, label }) {
 }
 
 /** Result of a sandbox run, by task. */
-function SandboxView({ data, pins }) {
+function SandboxView({ data, pins, update }) {
+  if (data.task === 'ir') return <IRView data={data} system={null} update={update} />;
   if (data.task === 'bands') return <BandsView data={data} system={null} pins={pins} />;
   if (data.task === 'eos') return <EosResult data={data} />;
   if ((data.task === 'relax' || data.task === 'vc-relax' || data.run?.trajectory.length) && data.run?.scf.length > 1) return <RelaxResult run={data.run} />;

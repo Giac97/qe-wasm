@@ -40,8 +40,8 @@ ${o.kcard || `K_POINTS automatic\n  ${k.join(' ')}  ${shift} ${shift} ${ibrav ==
 }
 
 /**
- * Molecule in a cubic box (Martyna–Tuckerman), Γ only. atoms: [[s, x, y, z]] or [{s, x, y, z}] in Å.
- * o: {ecut, box (bohr), calc, control: [], system: [], electrons: [], ions: [], conv}
+ * Molecule in a cubic box (Martyna–Tuckerman unless o.isolated says otherwise), Γ only. atoms: [[s, x, y, z]] or [{s, x, y, z}] in Å.
+ * o: {ecut, box (bohr), isolated, calc, control: [], system: [], electrons: [], ions: [], conv}
  */
 export function moleculeDeck(mol, atoms, o = {}) {
   const ecut = o.ecut ?? 25;
@@ -53,7 +53,7 @@ export function moleculeDeck(mol, atoms, o = {}) {
 /
 &system
   ${block([`ibrav = 1, celldm(1) = ${(o.box ?? 12).toFixed(1)}`, `nat = ${at.length}, ntyp = ${species.length}`,
-    `ecutwfc = ${ecut}, ecutrho = ${ecut * 8}`, "assume_isolated = 'mt'", ...(o.system || [])])}
+    `ecutwfc = ${ecut}, ecutrho = ${ecut * 8}`, `assume_isolated = '${o.isolated ?? 'mt'}'`, ...(o.system || [])])}
 /
 &electrons
   ${block([`conv_thr = ${o.conv || '1.0d-8'}`, ...(o.electrons || [])])}

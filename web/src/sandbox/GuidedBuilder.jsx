@@ -10,6 +10,7 @@ const TASKS = [
   { id: 'vc-relax', label: 'Relax atoms + cell', help: 'Also optimise the lattice vectors until the stress vanishes', crystal: true },
   { id: 'bands', label: 'Bands + DOS', help: 'SCF, then density of states on a dense grid and bands along a high-symmetry path', crystal: true },
   { id: 'eos', label: 'Equation of state', help: '7 lattice constants within ±4%, Birch–Murnaghan fit', crystal: true },
+  { id: 'ir', label: 'IR spectrum', help: 'Relax, then displace the atoms by ±0.02 Å: vibrations and their infrared intensities (Makov–Payne dipoles)', molecule: true },
 ];
 const ACCURACY = [
   { id: 'fast', label: 'Fast', help: 'cutoffs 25% below the recommended values, coarse k-grid (0.5 Å⁻¹)' },
@@ -94,7 +95,7 @@ export function GuidedBuilder({ state, set, cat, gen, disabled }) {
               <label class="gb-field"><span>Supercell</span>
                 <span class="gb-triple">
                   {[0, 1, 2].map((i) => (
-                    <input type="number" min="1" max="4" disabled={disabled} value={state.supercell[i]}
+                    <input type="number" min="1" max="4" disabled={disabled} value={state.supercell[i]} aria-label={`Supercell: repeats along ${'abc'[i]}`}
                       onChange={(e) => { const sc = [...state.supercell]; sc[i] = Math.max(1, Math.min(4, +e.currentTarget.value || 1)); set({ supercell: sc }); }} />
                   ))}
                 </span>
@@ -146,7 +147,7 @@ export function GuidedBuilder({ state, set, cat, gen, disabled }) {
 
       <Section title="2 · Task">
         <Seg value={gen.task} disabled={disabled} onChange={(task) => set({ task })}
-          options={TASKS.map((t) => ({ ...t, disabled: t.crystal && !crystal }))} />
+          options={TASKS.map((t) => ({ ...t, disabled: (t.crystal && !crystal) || (t.molecule && crystal) }))} />
         <div class="gb-note">{TASKS.find((t) => t.id === gen.task)?.help}</div>
       </Section>
 

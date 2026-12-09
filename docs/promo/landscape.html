@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Plane-Wave Lab · landscape (1200×675)</title>
+<link rel="stylesheet" href="promo.css" />
+<style>
+  .board { width: 1200px; height: 675px; padding: 46px 52px; display: grid; grid-template-columns: 1fr 470px; gap: 40px; }
+  .left { display: flex; flex-direction: column; gap: 22px; }
+  h1 { font-size: 54px; }
+  .sub { font-size: 19px; }
+  .stats { display: grid; grid-template-columns: repeat(3, auto); gap: 26px; justify-content: start; margin-top: 4px; }
+  .stat b { font-size: 34px; }
+  .stat b em { font-style: normal; font-size: 21px; color: var(--muted); }
+  .stat span { font-size: 14.5px; margin-top: 6px; max-width: 190px; }
+  footer { margin-top: auto; display: flex; align-items: center; gap: 22px; }
+  .url { font-size: 23px; }
+  .cta { font-size: 19px; padding: 12px 20px; }
+  .right { position: relative; }
+  .right .hero { position: absolute; right: 0; top: 0; width: 430px; clip-path: inset(0 0 21% 0 round 18px); }
+  .right .bands { position: absolute; left: -20px; bottom: 0; width: 340px; transform: rotate(-2deg); }
+  .pill { font-size: 13.5px; padding: 6px 12px; }
+  header { display: flex; align-items: center; gap: 18px; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="left">
+    <header><div class="brand"><div class="logo"><i></i><i></i><i></i></div><b>Plane-Wave Lab</b></div>
+      <span class="pill"><span class="dot"></span>free &amp; open source</span></header>
+    <h1>Quantum ESPRESSO,<br /><span class="grad">running in your browser.</span></h1>
+    <p class="sub">pw.x compiled to WebAssembly, with fifteen guided DFT lessons: SCF, convergence, bands, ELF, phonons, IR spectra.
+      <b>Nothing to install, nothing sent to a server.</b></p>
+    <div class="stats">
+      <div class="stat"><b>211</b><span>QE test inputs: same results as native, none differ</span></div>
+      <div class="stat"><b>1.1–1.6×</b><span>the time of native pw.x, one core</span></div>
+      <div class="stat"><b>offline</b><span>after the first visit, no accounts</span></div>
+    </div>
+    <footer><span class="cta">Try it →</span><span class="url">giac97.github.io/qe-wasm</span></footer>
+  </div>
+  <div class="right">
+    <img class="shot hero" src="img/hero.png" alt="The SCF loop animation on silicon" />
+    <img class="shot bands" src="img/bands.png" alt="GaAs band structure with orbital character" />
+  </div>
+</div>
+</body>
+</html>

@@ -116,17 +116,7 @@ function VibrationsView({ data, system, update }) {
   const modes = data.modes.map((md, i) => ({ ...md, i, kind: i < rigid ? (isMolecule(system) ? 'translation / rotation' : 'acoustic (Γ)') : isMolecule(system) ? 'vibration' : 'optical (Γ)' }));
   const vib = modes.filter((md) => md.i >= rigid);
   const ref = system.ref?.modes || system.ref?.stretch;
-  const animate = (md) => {
-    const amp = isMolecule(system) ? 0.18 : 0.12;   // Å, for display only
-    const frames = Array.from({ length: 24 }, (_, f) => {
-      const s = amp * Math.sin((2 * Math.PI * f) / 24);
-      return {
-        cell: data.cell || [[12, 0, 0], [0, 12, 0], [0, 0, 12]], periodic: !!data.cell,
-        atoms: data.eq.map((p, a) => ({ s: p.s, x: p.x + s * md.displacement[a][0], y: p.y + s * md.displacement[a][1], z: p.z + s * md.displacement[a][2] })),
-      };
-    });
-    update({ frames, selected: md.i });
-  };
+  const animate = (md) => update({ frames: modeFrames(data.eq, md, data.cell, isMolecule(system) ? 0.18 : 0.12), selected: md.i });
   return (
     <>
       <Tiles items={[
@@ -151,8 +141,19 @@ function VibrationsView({ data, system, update }) {
   );
 }
 
+/** Animation of a normal mode: 24 frames of the equilibrium structure eq displaced by amp (Å, for display only). */
+export function modeFrames(eq, md, cell, amp) {
+  return Array.from({ length: 24 }, (_, f) => {
+    const s = amp * Math.sin((2 * Math.PI * f) / 24);
+    return {
+      cell: cell || [[12, 0, 0], [0, 12, 0], [0, 0, 12]], periodic: !!cell,
+      atoms: eq.map((p, a) => ({ s: p.s, x: p.x + s * md.displacement[a][0], y: p.y + s * md.displacement[a][1], z: p.z + s * md.displacement[a][2] })),
+    };
+  });
+}
+
 /** All atoms on one line (within 1e-3 Å)? */
-function isLinear(atoms) {
+export function isLinear(atoms) {
   if (atoms.length < 3) return true;
   const p = atoms.map((a) => [a.x, a.y, a.z]);
   const u = p[1].map((x, i) => x - p[0][i]);

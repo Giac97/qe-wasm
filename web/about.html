@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About Plane-Wave Lab</title>
+    <meta name="description" content="Plane-Wave Lab: Quantum ESPRESSO pw.x compiled to WebAssembly, with fifteen guided lessons on density-functional theory that run entirely in the browser." />
+    <meta property="og:title" content="Plane-Wave Lab" />
+    <meta property="og:description" content="Real Quantum ESPRESSO calculations in your browser: no install, no server." />
+    <meta property="og:image" content="%VITE_SITE_URL%og.png" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <style>
+      :root { --bg: #0a0d13; --panel: #121722; --line: #232b3b; --text: #e8ebf1; --muted: #a0a9ba; --accent: #f4ac62; color-scheme: dark; }
+      @media (prefers-color-scheme: light) { :root { --bg: #f5f4f1; --panel: #fff; --line: #e5e1da; --text: #191d28; --muted: #4d5566; --accent: #a24f17; color-scheme: light; } }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+      h1 { font-size: 34px; letter-spacing: -0.02em; line-height: 1.15; margin: 8px 0 12px; }
+      h2 { font-size: 21px; margin: 34px 0 8px; letter-spacing: -0.01em; }
+      p, li { color: var(--muted); }
+      b, strong { color: var(--text); }
+      a { color: var(--accent); }
+      ol { padding-left: 22px; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; font-weight: 650; text-decoration: none; color: #1a0d03; background: linear-gradient(135deg, #f0a050, #ff7a45); }
+      .refs { font-size: 14px; }
+      code { font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top"><a href="./">← Plane-Wave Lab</a><a class="btn" href="./#scf">Start the course</a></div>
+      <h1>About Plane-Wave Lab</h1>
+      <p>
+        Plane-Wave Lab is a course in density-functional theory (DFT) that runs real calculations in your browser.
+        Its engine is <strong>pw.x</strong> from <a href="https://www.quantum-espresso.org">Quantum ESPRESSO</a>, the plane-wave
+        pseudopotential code used on workstations and supercomputers, compiled to WebAssembly. Nothing is installed and no
+        calculation is sent to a server: every run happens on your own computer, in the browser tab.
+      </p>
+
+      <h2>The course</h2>
+      <ol>
+        <li><strong>Your first SCF</strong>: self-consistency, four kinds of bonding (Si, C, Al, MgO)</li>
+        <li><strong>Basis-set convergence</strong>: how many plane waves are enough</li>
+        <li><strong>k-points</strong>: insulators and metals, Brillouin-zone sampling, smearing</li>
+        <li><strong>Where electrons pair up</strong>: bonds and lone pairs with the electron localization function</li>
+        <li><strong>Equation of state</strong>: lattice constants and bulk moduli against experiment</li>
+        <li><strong>LDA vs PBE</strong>: what the exchange–correlation functional does</li>
+        <li><strong>Band structure</strong>: direct and indirect gaps, density of states, orbital character</li>
+        <li><strong>2D materials</strong>: graphene's Dirac cone, the gap of h-BN</li>
+        <li><strong>Magnetism</strong>: spin polarisation in Fe and Ni, triplet oxygen</li>
+        <li><strong>Relaxing a molecule</strong>: forces, BFGS and molecular shape</li>
+        <li><strong>Vibrations</strong>: frozen phonons and normal modes</li>
+        <li><strong>Infrared spectra</strong>: which vibrations absorb light</li>
+        <li><strong>Molecular dynamics</strong>: Newton's equations on the DFT surface</li>
+        <li><strong>Inside the SCF loop</strong>: one iteration, step by step, with the real data of the run</li>
+        <li><strong>Build a pseudopotential</strong>: from the atom to plane waves with ld1.x</li>
+      </ol>
+      <p>Plus a sandbox for any crystal or molecule (guided or expert input) and a pseudopotential generator for every element from H to Pu.</p>
+
+      <h2>How it works</h2>
+      <p>
+        The Fortran and C sources of Quantum ESPRESSO are compiled with LLVM flang and Emscripten, with a small set of
+        portability patches. Every single-step input of the QE test suite that runs natively, 211 of 229, gives the same
+        energies, forces and pressures as the native build; the other 18 need files written by other steps of their test
+        (or a pseudopotential the suite does not ship), so they cannot be compared on their own. projwfc.x, pp.x and ld1.x are compiled the same way and load when a lesson needs them.
+        After the first visit the app works offline; a classroom can store every program and pseudopotential at once.
+      </p>
+
+      <h2>Licence and source</h2>
+      <p>
+        Plane-Wave Lab is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0-or-later</a>;
+        Quantum ESPRESSO is GPL-2.0-or-later. <span id="src">The source code, the patches and the build scripts are at
+        <a href="%VITE_SOURCE_URL%">%VITE_SOURCE_URL%</a>.</span> Pseudopotentials keep their own licences, listed with
+        every file in the app.
+      </p>
+
+      <h2>Citing</h2>
+      <p class="refs">
+        If you use results from Plane-Wave Lab, please cite Quantum ESPRESSO: P. Giannozzi et al., J. Phys.: Condens. Matter
+        21, 395502 (2009); P. Giannozzi et al., J. Phys.: Condens. Matter 29, 465901 (2017); P. Giannozzi et al.,
+        J. Chem. Phys. 152, 154105 (2020).
+      </p>
+    </main>
+    <script>
+      // without a configured source URL the sentence has nothing to point to
+      var s = document.querySelector('#src a');
+      if (s && !/^https?:/.test(s.getAttribute('href'))) document.getElementById('src').remove();
+    </script>
+  </body>

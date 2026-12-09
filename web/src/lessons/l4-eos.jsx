@@ -32,7 +32,7 @@ export default {
     <>
       <p>
         The equilibrium lattice constant minimises the total energy. Computing E at several volumes and fitting a
-        <b> Birch–Murnaghan</b> equation of state gives the equilibrium volume V<sub>0</sub>, the <b>bulk modulus</b>
+        <b> Birch–Murnaghan</b> equation of state gives the equilibrium volume V<sub>0</sub>, the <b>bulk modulus</b>{' '}
         B<sub>0</sub> = V ∂²E/∂V² and its pressure derivative B′.
       </p>
       <div class="eq">E(V) = E<sub>0</sub> + 9V<sub>0</sub>B<sub>0</sub>/16 · {'{'} [η²−1]³ B′ + [η²−1]² (6 − 4η²) {'}'}
@@ -104,6 +104,10 @@ export default {
       ...pinCurves.map(({ p }) => ({ label: p.label, stroke: css(p.color), width: 1.6, dash: [5, 4], points: { show: false }, spanGaps: true }))];
     const pinKey = pinCurves.map(({ p }) => p.key).join();
     const { a: ra, B: rB } = system.ref;
+    // a minimum within one step of the sampled edge is an extrapolation: B₀ and B′ then depend on the few points on one side
+    const as = pts.map((p) => Math.cbrt(4 * p.V) * BOHR_ANG);
+    const step = as.length > 1 ? (Math.max(...as) - Math.min(...as)) / (as.length - 1) : 0;
+    const edge = fit && as.length >= 5 && (fit.a0 < Math.min(...as) + step || fit.a0 > Math.max(...as) - step);
     return (
       <>
         <Tiles items={[
@@ -111,6 +115,13 @@ export default {
           { label: 'Bulk modulus B₀', value: fit ? fmt(fit.B0, 1) : '—', unit: ' GPa', accent: true, sub: <><Ref r={rB} />{fit && rB ? ` · ${dev(fit.B0, rB)}` : ''}</> },
           { label: 'B′', value: fit ? fmt(fit.B1, 2) : '—', unit: '', sub: 'typically 4–5' },
         ]} />
+        {edge && (
+          <div class="notice warn" role="status">
+            The minimum (a₀ = {fmt(fit.a0, 3)} Å) lies within one step of the edge of the sampled range
+            ({fmt(Math.min(...as), 3)}–{fmt(Math.max(...as), 3)} Å). The fit has few points on that side, so B₀ and B′ are
+            uncertain: increase the strain range and run again.
+          </div>
+        )}
         <div class="card">
           <div class="card-head"><h3>E(V)</h3><span class="hint">volume relative to experiment · energy per atom relative to the minimum</span></div>
           <Plot data={table('E', 'fitE')} rebuildKey={`eos-${!!fit}-${system.id}-${pinKey}`} options={() => ({

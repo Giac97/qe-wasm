@@ -2,11 +2,12 @@ import { RY_EV } from '../qe/parse.js';
 
 export const fmt = (x, d = 4) => (x == null || Number.isNaN(x) ? '—' : x.toFixed(d));
 
-export function Tiles({ items }) {
+/** Result tiles; `mini` is the compact form used inside the "Last run" card. */
+export function Tiles({ items, mini = false }) {
   return (
-    <div class="tiles">
+    <div class={'tiles' + (mini ? ' mini' : '')}>
       {items.filter(Boolean).map((t) => (
-        <div class={'tile' + (t.accent ? ' tile-accent' : '') + (t.wide ? ' tile-wide' : '')} title={t.help}>
+        <div class={'tile' + (t.accent && !mini ? ' tile-accent' : '') + (t.wide ? ' tile-wide' : '')} title={t.help || t.label}>
           <div class="tile-label">{t.label}</div>
           <div class="tile-value">{t.value}<span class="tile-unit">{t.unit}</span></div>
           {t.sub && <div class="tile-sub">{t.sub}</div>}
@@ -33,6 +34,19 @@ export function runTiles(r) {
 }
 
 /** Kohn–Sham levels at each k-point, drawn as a little level diagram. */
+/** About five round tick values covering lo…hi (steps of 1, 2, 2.5 or 5 × 10ⁿ). */
+export function niceTicks(lo, hi, n = 5) {
+  const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw);
+  const out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+
+/**
+ * Kohn–Sham levels per k-point. The drawing is always 640 units wide (columns share it), so text keeps its size
+ * however many k-points there are.
+ */
 export function LevelDiagram({ run, max = 16 }) {
   if (!run?.bands?.e.length) return <div class="plot" style={{ minHeight: 200 }}><div class="plot-empty">Eigenvalues appear after the run</div></div>;
   const k = run.bands.k.slice(0, max), e = run.bands.e.slice(0, max);
@@ -41,25 +55,22 @@ export function LevelDiagram({ run, max = 16 }) {
   const occupied = (v, b) => (run.fermi != null ? v <= run.fermi : b < occ);
   const all = e.flat();
   const lo = Math.min(...all) - 1, hi = Math.max(...all) + 1;
-  const W = 100 * e.length, H = 260;
-  const y = (v) => H - 20 - ((v - lo) / (hi - lo)) * (H - 40);
+  const W = 640, H = 260, cw = W / e.length;
+  const y = (v) => H - 22 - ((v - lo) / (hi - lo)) * (H - 44);
   return (
-    <svg class="levels" viewBox={`-40 0 ${W + 50} ${H}`} preserveAspectRatio="xMidYMid meet">
-      {[...Array(6)].map((_, i) => {
-        const v = lo + (i * (hi - lo)) / 5;
-        return <g><line x1={-4} x2={W} y1={y(v)} y2={y(v)} class="lv-grid" /><text x={-8} y={y(v) + 3} class="lv-tick">{v.toFixed(0)}</text></g>;
-      })}
+    <svg class="levels" viewBox={`-44 0 ${W + 70} ${H}`} preserveAspectRatio="xMidYMid meet">
+      {niceTicks(lo, hi).map((v) => <g><line x1={-4} x2={W} y1={y(v)} y2={y(v)} class="lv-grid" /><text x={-8} y={y(v) + 3} class="lv-tick">{v}</text></g>)}
       {e.map((levels, i) => (
         <g>
-          {levels.map((v, b) => <line x1={i * 100 + 18} x2={i * 100 + 82} y1={y(v)} y2={y(v)} class={occupied(v, b) ? 'lv-occ' : 'lv-empty'} />)}
-          <text x={i * 100 + 50} y={H - 4} class="lv-k">k{i + 1}</text>
+          {levels.map((v, b) => <line x1={i * cw + 0.15 * cw} x2={i * cw + 0.85 * cw} y1={y(v)} y2={y(v)} class={occupied(v, b) ? 'lv-occ' : 'lv-empty'} />)}
+          {(e.length <= 12 || i % 2 === 0) && <text x={i * cw + cw / 2} y={H - 5} class="lv-k">k{i + 1}</text>}
           <title>k = ({k[i].map((c) => c.toFixed(3)).join(', ')}) 2π/a</title>
         </g>
       ))}
       {run.fermi != null && (
         <g><line x1={0} x2={W} y1={y(run.fermi)} y2={y(run.fermi)} class="lv-fermi" /><text x={W + 4} y={y(run.fermi) + 3} class="lv-tick" style={{ textAnchor: 'start' }}>E_F</text></g>
       )}
-      <text x={-38} y={12} class="lv-tick" style={{ textAnchor: 'start' }}>eV</text>
+      <text x={-42} y={12} class="lv-tick" style={{ textAnchor: 'start' }}>eV</text>
       {run.bands.k.length > max && <text x={W} y={12} class="lv-tick">first {max} of {run.bands.k.length} k-points</text>}
     </svg>
   );

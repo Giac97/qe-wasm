@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Plane-Wave Lab · portrait (1080×1350)</title>
+<link rel="stylesheet" href="promo.css" />
+<style>
+  .board { width: 1080px; height: 1350px; padding: 48px 60px 44px; display: flex; flex-direction: column; gap: 26px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 68px; }
+  .sub { font-size: 22px; max-width: 930px; margin-top: 16px; }
+  .hero { display: grid; grid-template-columns: 450px 1fr; gap: 40px; align-items: center; }
+  .hero .shot { width: 450px; height: auto; }
+  .stats { display: grid; gap: 20px; }
+  .stat b { font-size: 44px; }
+  .stat b em { font-style: normal; font-size: 27px; color: var(--muted); }
+  .stat span { font-size: 18px; margin-top: 6px; }
+  .gallery { display: grid; grid-template-columns: 1.35fr 1fr 0.62fr; gap: 16px; height: 300px; }
+  .tile { position: relative; }
+  .tile figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 14px 10px; font-size: 15px;
+    background: linear-gradient(transparent, rgba(10, 13, 19, .92) 55%); color: var(--text); }
+  .tile.bands img { object-position: 0% 45%; }
+  .tile.elf img { object-position: 0% 75%; }
+  .also { font-size: 18px; color: var(--muted); line-height: 1.45; }
+  .also b { color: var(--text); font-weight: 650; }
+  footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 22px; border-top: 1px solid var(--line); }
+  .url { font-size: 30px; }
+  .cta { font-size: 24px; padding: 16px 26px; }
+  footer .small { font-size: 16px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="board">
+  <header>
+    <div class="brand"><div class="logo"><i></i><i></i><i></i></div><b>Plane-Wave Lab</b></div>
+    <span class="pill"><span class="dot"></span>free &amp; open source · GPL</span>
+  </header>
+
+  <section>
+    <h1>Quantum ESPRESSO,<br /><span class="grad">running in your browser.</span></h1>
+    <p class="sub"><b>pw.x compiled to WebAssembly</b>, with fifteen guided lessons from a first SCF to band structures,
+      phonons and IR spectra. <b>Nothing to install, nothing sent to a server.</b></p>
+  </section>
+
+  <section class="hero">
+    <img class="shot" src="img/hero.png" alt="The SCF loop animation: a real pw.x run on silicon" />
+    <div class="stats">
+      <div class="stat"><b>211</b><span>QE test-suite inputs, compared with native QE: same energies, forces and pressures, none differ</span></div>
+      <div class="stat"><b>1.1–1.6×</b><span>the time of native pw.x on one core</span></div>
+      <div class="stat"><b>15</b><span>guided lessons, each a real calculation you can edit and rerun</span></div>
+      <div class="stat"><b>0</b><span>installs or accounts; after the first visit it even works offline</span></div>
+    </div>
+  </section>
+
+  <section class="gallery">
+    <figure class="tile bands"><img src="img/bands.png" alt="" /><figcaption>GaAs bands, coloured by As-p character</figcaption></figure>
+    <figure class="tile elf"><img src="img/elf.png" alt="" /><figcaption>The lone pairs of water (ELF)</figcaption></figure>
+    <figure class="tile"><img src="img/density3d.png" alt="" /><figcaption>Si bond charge, 3D</figcaption></figure>
+  </section>
+
+  <p class="also">Also: the <b>SCF loop</b> step by step · a <b>pseudopotential generator</b> (H–Pu) · every run downloads as a <b>native QE job</b>.</p>
+
+  <footer>
+    <div><div class="url">giac97.github.io/qe-wasm</div><div class="small">Built on Quantum ESPRESSO · Chrome, Edge, Firefox, Safari</div></div>
+    <span class="cta">Try it now →</span>
+  </footer>
+</div>
+</body>
+</html>

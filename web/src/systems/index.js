@@ -56,7 +56,7 @@ export const SYSTEMS = {
     species: { Ga: [69.723, 'Ga.pz-dnl-rrkjus_psl.1.0.0.UPF'], As: [74.922, 'As.pz-n-rrkjus_psl.1.0.0.UPF'] }, atoms: DIAMOND('Ga', 'As'),
     ref: {
       a: { value: 5.653, unit: 'Å', src: W('Gallium_arsenide') },
-      gap: { value: 1.424, unit: 'eV', note: 'direct, 300 K (1.52 eV cryogenic)', src: W('Gallium_arsenide') },
+      gap: { value: 1.424, unit: 'eV', note: 'direct, at 300 K; 1.52 eV near 0 K', src: W('Gallium_arsenide') },
     },
     about: 'Isoelectronic with Ge, but the two atoms differ: the bonds are partly ionic. The gap is direct at Γ, which is why GaAs emits light efficiently.',
   },
@@ -156,6 +156,18 @@ ${kcard}
 }
 
 export const systemList = (ids) => ids.map((id) => SYSTEMS[id]);
+
+/**
+ * The project's norm-conserving files (tools/gen-lda-set.py): valence only, no augmentation charge. Lessons that look at
+ * the density itself (lesson 1's maps, ELF) use them: ultrasoft files hide part of the charge in augmentation terms,
+ * and the pslibrary Mg keeps its 2s2p semicore shells, which would dominate any density picture of MgO.
+ */
+export const NC_FILES = { H: 'H.pz-tm_pwlab.1.0.UPF', C: 'C.pz-tm_pwlab.1.0.UPF', N: 'N.pz-tm_pwlab.1.0.UPF', O: 'O.pz-tm_pwlab.1.0.UPF',
+  Mg: 'Mg.pz-n-tm_pwlab.1.0.UPF', Al: 'Al.pz-n-tm_pwlab.1.0.UPF', Si: 'Si.pz-n-tm_pwlab.1.0.UPF' };
+export const normConserving = (sys) => ({
+  ...sys,
+  species: Object.fromEntries(Object.entries(sys.species).map(([s, [mass, file]]) => [s, [mass, NC_FILES[s.replace(/\d+$/, '')] || file]])),
+});
 
 /**
  * Look up a system id. Composite ids ("Si+Al", used by lessons with several pickers) resolve to

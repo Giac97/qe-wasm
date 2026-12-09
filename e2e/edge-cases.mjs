@@ -6,7 +6,8 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 const problems = [];
 
 // dark mode, relax lesson, then Stop mid-run and run again
-const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, colorScheme: 'dark' });
+const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, colorScheme: 'dark', serviceWorkers: 'block' });
+await page.addInitScript(() => { try { localStorage.setItem('pwlab.cache', 'off'); } catch {} });   // compute, don't replay
 page.on('pageerror', (e) => problems.push('pageerror: ' + e.message));
 await page.goto(url + '#relax');
 await page.waitForSelector('.engine-dot.ready', { timeout: 60000 });
@@ -43,7 +44,8 @@ await page.waitForTimeout(1500);
 console.log('missing pseudo shown as:', await page.textContent('.status.error').catch(() => '(none)'));
 
 // phone
-const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', serviceWorkers: 'block' });
+await phone.addInitScript(() => { try { localStorage.setItem('pwlab.cache', 'off'); } catch {} });   // compute, don't replay
 phone.on('pageerror', (e) => problems.push('phone pageerror: ' + e.message));
 await phone.goto(url + '#bands');
 await phone.waitForSelector('.engine-dot.ready', { state: 'attached', timeout: 60000 });   // hidden in the collapsed phone menu

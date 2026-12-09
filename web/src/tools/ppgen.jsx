@@ -8,6 +8,7 @@ import { readPsWfc, readLogder, poles, readLevels } from '../qe/ld1.js';
 import { userPseudos } from '../engine/engine.js';
 import { Tiles, fmt } from '../lessons/common.jsx';
 import { PseudoViews } from '../components/PseudoViews.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 // rows 7–9: Fr, Ra and the f-block (pslibrary has recipes for La–Lu and Ac–Pu)
 const EXTRA = 'Fr:7:1 Ra:7:2 La:9:3 Ce:9:4 Pr:9:5 Nd:9:6 Pm:9:7 Sm:9:8 Eu:9:9 Gd:9:10 Tb:9:11 Dy:9:12 Ho:9:13 Er:9:14 Tm:9:15 Yb:9:16 Lu:9:17 '
@@ -58,6 +59,25 @@ export function writeCards(text, cards) {
 const value = (text, key) => { const m = text.match(new RegExp(`(?:^|[\\s,])${key}\\s*=\\s*('[^']*'|[^,\\s/]+)`, 'im')); return m ? m[1].replace(/'/g, '') : null; };
 const upfName = (input) => value(input, 'file_pseudopw') || 'pseudo.UPF';
 
+/**
+ * An edited recipe must not carry the original pslibrary file name (it would pass for the published file in downloads
+ * and in the sandbox): the first edit through the form appends "-edited".
+ */
+const markEdited = (input) => {
+  const name = value(input, 'file_pseudopw');
+  return name && !/-edited\.UPF$/i.test(name) ? setParam(input, 'inputp', 'file_pseudopw', `${name.replace(/\.UPF$/i, '')}-edited.UPF`) : input;
+};
+
+/** Problems ld1.x would stop on, checked before running: radii must be positive, and r_c ≤ r_c US. */
+export function cardProblems(input) {
+  const out = [];
+  readCards(input).cards.forEach((c, row) => {
+    if (!(c.rcut > 0) || !(c.rcutus > 0)) out.push({ row, text: `${c.label}: the radii must be positive` });
+    else if (c.rcut > c.rcutus + 1e-9) out.push({ row, text: `${c.label}: r_c (${c.rcut}) is larger than r_c US (${c.rcutus}); ld1.x needs r_c ≤ r_c US` });
+  });
+  return out;
+}
+
 /** Left panel: element → recipe → parameters, or the raw ld1.x input. */
 function Panel({ input, setInput, running, tab, setTab, onRun }) {
   const [db, setDb] = useState(null);
@@ -69,7 +89,11 @@ function Panel({ input, setInput, running, tab, setTab, onRun }) {
   const tabs = [['recipe', 'Recipe'], ['input', 'ld1.x input'], ['guide', 'Guide']];
   const cur = tabs.some(([id]) => id === tab) ? tab : 'recipe';
   const { cards } = readCards(input);
-  const setCard = (k, key, val) => setInput(writeCards(input, cards.map((c, i) => (i === k ? { ...c, [key]: val } : c))));
+  const edit = (text) => setInput(markEdited(text));
+  const setCard = (k, key, val) => edit(writeCards(input, cards.map((c, i) => (i === k ? { ...c, [key]: val } : c))));
+  const problems = cardProblems(input);
+  // open with silicon, so the page shows a recipe and can run at once
+  useEffect(() => { if (db && !/&inputp/i.test(input) && byEl.Si) { setEl('Si'); pick(byEl.Si[0]); } }, [db]);
   const num = (key) => { const v = value(input, key); return v == null ? null : parseFloat(v.replace(/d/i, 'e')); };
   const bool = (key) => /true/i.test(value(input, key) || '');
   const pick = (r) => setInput(recipeInput(r, functional));
@@ -111,31 +135,36 @@ function Panel({ input, setInput, running, tab, setTab, onRun }) {
             <>
               <h4>3 · Pseudisation</h4>
               <table class="compare cards-table">
-                <thead><tr><th>state</th><th>occ.</th><th title="reference energy (Ry); 0 = the all-electron eigenvalue">energy</th><th title="norm-conserving matching radius (bohr)">r_c</th><th title="ultrasoft / PAW radius (bohr)">r_c US</th></tr></thead>
+                <thead><tr><th>state</th><th>occ.</th><th title="reference energy (Ry); 0 = the all-electron eigenvalue">energy (Ry)</th><th title="norm-conserving matching radius (bohr)">r_c (bohr)</th><th title="ultrasoft / PAW radius (bohr)">r_c US (bohr)</th></tr></thead>
                 <tbody>{cards.map((c, k) => (
                   <tr>
                     <td><b>{c.label}</b> <span class="hint">l={c.l}</span></td>
                     <td>{c.occ.toFixed(2)}</td>
                     {['ene', 'rcut', 'rcutus'].map((key) => (
-                      <td><input type="number" step={key === 'ene' ? 0.05 : 0.05} disabled={running} value={c[key]} onChange={(e) => setCard(k, key, +e.currentTarget.value)} /></td>
+                      <td><input type="number" step={0.05} disabled={running} value={c[key]} aria-label={`${c.label} ${{ ene: 'reference energy (Ry)', rcut: 'r_c (bohr)', rcutus: 'r_c US (bohr)' }[key]}`}
+                        class={key !== 'ene' && problems.some((p) => p.row === k) ? 'invalid' : ''}
+                        onChange={(e) => setCard(k, key, +e.currentTarget.value)} /></td>
                     ))}
                   </tr>
                 ))}</tbody>
               </table>
               <div class="gb-row">
-                <label>local potential <select disabled={running} value={num('lloc') ?? -1} onChange={(e) => setInput(setParam(input, 'inputp', 'lloc', +e.currentTarget.value))}>
+                <label>local potential <select disabled={running} value={num('lloc') ?? -1} onChange={(e) => edit(setParam(input, 'inputp', 'lloc', +e.currentTarget.value))}>
                   <option value={-1}>smoothed AE potential (lloc = −1)</option>{[0, 1, 2].map((l) => <option value={l}>channel l = {l}</option>)}
                 </select></label>
-                {num('lloc') === -1 && <label>r_loc <input type="number" step="0.05" disabled={running} value={num('rcloc') ?? ''} onChange={(e) => setInput(setParam(input, 'inputp', 'rcloc', +e.currentTarget.value))} /> bohr</label>}
+                {num('lloc') === -1 && <label>r_loc <input type="number" step="0.05" disabled={running} value={num('rcloc') ?? ''} onChange={(e) => edit(setParam(input, 'inputp', 'rcloc', +e.currentTarget.value))} /> bohr</label>}
               </div>
               <div class="gb-row">
-                <label class="gb-check"><input type="checkbox" disabled={running} checked={bool('nlcc')} onChange={(e) => setInput(setParam(input, 'inputp', 'nlcc', e.currentTarget.checked))} /> nonlinear core correction</label>
-                {bool('nlcc') && <label>r_core <input type="number" step="0.05" disabled={running} value={num('rcore') ?? ''} onChange={(e) => setInput(setParam(input, 'inputp', 'rcore', +e.currentTarget.value))} /> bohr</label>}
+                <label class="gb-check"><input type="checkbox" disabled={running} checked={bool('nlcc')} onChange={(e) => edit(setParam(input, 'inputp', 'nlcc', e.currentTarget.checked))} /> nonlinear core correction</label>
+                {bool('nlcc') && <label>r_core <input type="number" step="0.05" disabled={running} value={num('rcore') ?? ''} onChange={(e) => edit(setParam(input, 'inputp', 'rcore', +e.currentTarget.value))} /> bohr</label>}
               </div>
-              <p class="hint">Everything else (configuration, augmentation, radial grid) is in the <b>ld1.x input</b> tab.</p>
+              <p class="hint">Energy: 0.00 uses the all-electron eigenvalue of a bound state; another value builds the channel at that
+                energy (an unbound state). Everything else (configuration, augmentation, radial grid) is in the <b>ld1.x input</b> tab.</p>
+              {problems.length > 0 && <p class="gb-error" role="alert">{problems.map((p) => p.text).join(' · ')}</p>}
+              {/-edited\.UPF/i.test(upfName(input)) && <p class="hint">Edited recipe: the file is called <code>{upfName(input)}</code>, so that it is not taken for the published pslibrary file.</p>}
               <h4>4 · Generate</h4>
               <p>
-                <button class="btn generate" disabled={running} onClick={onRun}>▶ Generate {upfName(input)}</button>
+                <button class="btn generate" disabled={running || problems.length > 0} onClick={onRun}><Icon name="play" size={14} /> Generate {upfName(input)}</button>
                 <span class="hint"> (same as Run, Ctrl ↵) · then download it from the right-hand panel</span>
               </p>
             </>
@@ -158,8 +187,8 @@ function Guide() {
   return (
     <>
       <p>
-        A generator for <b>any element</b> from H to Pu. It starts from the recipes of
-        <a href="https://github.com/dalcorso/pslibrary" target="_blank" rel="noreferrer"> pslibrary 1.0.0</a> (A. Dal Corso,
+        A generator for <b>any element</b> from H to Pu. It starts from the recipes of{' '}
+        <a href="https://github.com/dalcorso/pslibrary" target="_blank" rel="noreferrer">pslibrary 1.0.0</a> (A. Dal Corso,
         Comput. Mater. Sci. 95, 337 (2014)), the same recipes behind many SSSP files, and runs <code>ld1.x</code> in your browser.
       </p>
       <p>
@@ -260,7 +289,7 @@ export default {
   controls: [],
   questions: [],
   template: () => '! Pick an element on the Recipe tab.\n',
-  blocked: (input) => (/&inputp/i.test(input) ? null : 'Pick an element and a recipe first.'),
+  blocked: (input) => (!/&inputp/i.test(input) ? 'Pick an element and a recipe first.' : cardProblems(input)[0]?.text || null),
   Panel,
   Guide,
   async execute(ctx) {

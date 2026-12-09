@@ -1,6 +1,6 @@
 # Plane-Wave Lab: plan for v0.2
 
-## Status & resume here (updated 2026-10-31, after M9/M10)
+## Status & resume here (updated 2026-10-31, after offline/cache/IR)
 
 ### Done
 - [x] **M0 (before this plan):** `pw.x` → WebAssembly. Patches, ABI shims, 229-input native comparison: 211 agree, 0 differ.
@@ -46,17 +46,92 @@
 - [x] **Guided pp.x in the sandbox (2026-10-31):** builder section "5 · Visualise": valence density, orbital |ψ|² (any band,
       HOMO/LUMO presets, extra bands added automatically), spin density; isosurface + a cut in the ab/ac/bc planes.
 
-Verification at this point (`make e2e`): 47 lesson × system slots in headless Chrome within their windows, plus the pins,
-Finder, sandbox, step-editor, post-processing (incl. the generator), edge-case (dark mode, phone, Stop, errors) scripts and
-33 unit tests; `make compare` 211/229 agree, 0 differ; `tools/compare-post.py` clean.
+- [x] **I15/I16 offline + result cache (2026-10-31):** installable PWA (service worker precache, manifest), programs handed
+      to the worker by the main thread so they work offline; IndexedDB result cache with replay, 200 MB cap, sidebar
+      *Storage* card (offline state, cache on/off, size, Clear). `e2e/offline.mjs`: replay 1.0 s vs 5.3 s computed (EOS Si),
+      changed input recomputed, C scf with the network off.
+- [x] **IR spectra (2026-10-31):** lesson 11 *Infrared spectra* (H₂O, CO₂, CO) and an *IR spectrum* task for molecules in
+      the guided sandbox: relax + ±0.02 Å displacements (`irPlan`: 8 runs for H₂O/CO₂, 2 for CO, 6(n−1) in general), Born
+      charges from Makov–Payne dipoles, intensities in km/mol, Lorentzian spectrum with experimental lines, mode animation,
+      box-size slider. Validated against native DFPT (`web/test/ir.test.js`). CO₂ added to the registry (refs `fromSummary`).
+      LDA, 12 bohr: H₂O 1528 / 3649 / 3758 cm⁻¹, 75 / 5 / 74 km/mol; CO₂ 614 (×2) / 1343 (silent) / 2387.
+
+- [x] **⇩ .zip per calculation (requested 2026-10-31):** inputs (all of them, as run), pseudopotentials with sources and
+      licences, outputs once run, `run.sh` for native QE, README. Checked by `e2e/download.mjs`: native `run.sh` gives the
+      app's scf energy (Si: −35.6075105 vs −35.607511 Ry), the generator's ld1.x job writes its UPF into `pseudo/`.
+
+- [x] **IR in the ⇩ .zip (2026-11-01):** `results/modes.csv` + `equilibrium.xyz`, `ir.py` (reproduces the app from its
+      outputs; native finite differences = wasm to 0.1 cm⁻¹), DFPT cross-check run by `run.sh` (relax at 1.5× cutoff, ph.x,
+      dynmat.x `asr='no'`). CO₂, 12 bohr: DFPT 642 / 1350 / 2360 cm⁻¹ vs FD 634 / 1348 / 2387; intensities bend 0.57 vs 0.53,
+      asym. stretch 15.1 vs 12.6 (D/Å)²/amu. H₂O: DFPT 1539 / 3703 / 3814, 1.88 / 0.10 / 1.83 vs FD 1528 / 3649 / 3758,
+      1.78 / 0.12 / 1.76. IR-active threshold raised to 2 % of the strongest band (FD noise ~1 % on the CO₂ symmetric stretch).
+
+- [x] **Page design (2026-11-01):** lesson results first (generic run numbers + SCF chart merged into a compact *Last run*
+      card), *Runs* log with per-run status and time, controls above the Background text, stale results dimmed, phone bottom
+      bar for Run, contrast tokens raised to WCAG AA (light `--faint` 2.3 → 4.6:1, new `--accent-text` 5.1:1).
+      Not done (from the proposal): Learn/Set up/Results tabs on phones, a planned-run preview before the first run,
+      a folding icon-rail sidebar.
+- [x] **Look + GitHub Pages (2026-12-08):** Inter / JetBrains Mono bundled (offline), light/dark/auto theme button (charts
+      redraw on switch), SVG icons instead of emoji/glyphs, filled sliders, visible keyboard focus, reduced-motion, one-time
+      welcome card on lesson 1, touch-sized targets on phones. `make pages` (`tools/deploy-pages.sh`) builds and force-pushes
+      `web/dist` to `gh-pages`; checked under a `/QE-wasm/` sub-path with a plain static server: scf run, SSSP index,
+      service-worker scope, offline reload. Deployed by the user (2026-12-08); `make pages` no longer relinks (no `pw` dependency).
+- [x] **Inside the SCF loop (requested 2026-12-08):** lesson 13 (*Under the hood*), Si / Al / MgO. Opt-in pw.x patch
+      (`pwlab_scf_dump` in `PW/src/electrons.f90`, env `PWLAB_SCF_DUMP`) saves every iteration's ρ_in, ρ_out, V_H, V_Hxc,
+      V_loc, levels and energy terms; one run (Si ≈ 3 s, MgO ≈ 6–8 s). Five stations per iteration (loop diagram, Play,
+      timeline): density maps with a shared scale (log for MgO's semicore), V along a line, levels vs converged, ρ_out − ρ_in,
+      accuracy and the actual mixing step vs β, energy table. Reader checked against pw.x (electron count, Hartree energy,
+      HOMO; Broyden's first step = β). Engine: per-step `env`, `keep` → `results[i].binary`.
+- [x] **Visualization revamp (requested 2026-12-08):** 3D: shared stage (room environment, neutral tone mapping, fog,
+      render on demand), glossy atoms, two-tone bonds, cell labels, element legend, reset/rotate/PNG, click two atoms for a
+      distance (MgO Mg–O 2.106 Å = a/2 ✓). Charts: real canvas fonts, cursor tooltip, labels-only legends, nearest-series
+      focus, PNG/CSV export.
+- [x] **ELF lesson + mixing schemes (requested 2026-12-09):** lesson 4 *Where electrons pair up* (Foundations): pp.x ELF and
+      density, maps (lone-pair / bond planes, 0.75–1 detail scale), profiles, 3D isosurface; Si, C, Al, MgO, H₂O, NH₃, CH₄.
+      New NC pseudopotentials H, N, O, Mg (US ELF is wrong near the core, see AGENTS.md). Numbers, native = wasm: Si/C 0.95
+      at the bond centre, Al cell average 0.50, MgO 0.68 / 0.85 (O shell), lone pairs H₂O 0.92 at 0.59 Å, NH₃ 0.95 at 0.84 Å,
+      CH₄ none (0.26). SCF loop: mixing scheme (Broyden / +TF / +local-TF) and smearing controls, an Al(001) slab (7 layers,
+      30 bohr vacuum): plain mixing jumps to ~300 Ry in iteration 2 and pushes 6.8 of 21 electrons into the vacuum,
+      19 iterations; local-TF 15, smooth (native). Slab stations show planar averages.
+- [x] **Website (requested 2026-12-09):** start page with an animated SCF loop from a real pw.x run (Si, `scf-si.json`,
+      27 kB gzipped, loaded lazily), feature cards, course overview, "Continue" to the last lesson; static `about.html`;
+      `og.png` + absolute `og:image` from the deploy script; offline storage opt-in (core 12.5 MB raw on install, the rest
+      when used or with "Save everything"); "Report a problem" (sidebar, next to errors) opens a pre-filled GitHub issue.
+      Fixed on the way: software-WebGL stalls after isosurface runs (see AGENTS.md), the cause of flaky e2e clicks.
+      `e2e/landing.mjs` added to `e2e/all.sh`.
+      The animation ends with a results stage from the same run (stress and forces on, SCF unchanged): E = −35.60627 Ry,
+      HOMO→LUMO 5.57→6.99 eV at 6 k-points, P = −24.8 kbar, forces zero, bond-centre density 0.57 e/Å³ (25× the
+      interstitial), and the four energy terms as bars; then it starts again.
+- [x] **Fresh-eyes review fixes (2026-12-09):** an independent agent tested the site (15 runs, phone/desktop, both themes,
+      keyboard). Fixed: cutoff lesson (energy not variational with NLCC/US: signed error on an asinh axis, text corrected,
+      verified natively: C monotonic, Si/Al rise first; "converged at" never counts the reference; |ΔP| on a log axis),
+      lesson-1 MgO with the NC set (semicore Mg had put the density maximum on the cation), EOS warning when the minimum is
+      at the sampled edge (Cu), SCF-loop timeline bars, labels without uppercase (a₀), missing JSX spaces, Storage count
+      (cache write awaited), full error text in a banner with "did you mean" for misspelt variables, generator (radii
+      checked before ld1.x, edited recipes renamed "-edited", opens with Si), phone layout (compare tables, card heads, menu
+      closes on Escape/Back), DOS "not computed" region, tiles keep their units, unknown routes, level diagram (fixed width,
+      round ticks), slabs not repeated along the vacuum, small SCF chart axis, aria state for toggles and tabs, skip link,
+      landing headings, run-time hint next to Run (`web/src/lessons/timings.json` from `tools/lesson-timings.mjs`).
+      Not done: Al isosurface cut at the cell faces; hints/answers for the questions (teacher mode).
+
+Verification at this point (`make e2e`, 2026-10-31 evening): 50 lesson × system slots in headless Chrome, all values within
+their windows; six slots (cutoff/Cu, eos/GaAs, eos/MgO, relax/NH3, vibrations/H2O, vibrations/CO) over their *time* budget
+because the machine was loaded (load ≈ 8): an interleaved A/B against the previous commit's build gave the same times
+(cutoff/Cu 36–40 s for both). Pins, Finder, sandbox (incl. IR), step-editor, post-processing, edge-case and offline scripts
+pass; 45 unit tests. Earlier: `make compare` 211/229 agree, 0 differ; `tools/compare-post.py` clean.
 
 ### Next
-- [ ] **Not started:** I13 combined binary, I15/I16 offline + result cache, I1/I3/I4 (not selected).
+- [ ] **Not started:** I13 combined binary, I1/I3/I4 (not selected).
+- [ ] **IR intensities at 30 Ry are not converged for CO₂:** asymmetric stretch 12.6 (D/Å)²/amu by finite differences at
+      30 Ry, 14.3 at 45 Ry, DFPT 15.1 at 45 Ry (H₂O is fine within ~6 %). Options: 40–45 Ry for CO₂ (cost ×1.6–2), or say
+      so in the lesson as a convergence lesson. Decide with the user.
+- [ ] Vibrations lesson: its relaxation still uses `forc_conv_thr = 1e-4`, which made BFGS wander for H₂O in the IR study
+      (Makov–Payne, 12 bohr); check whether the default 1e-3 makes it faster without changing the frequencies.
 
 ### Open questions (need a decision or a source)
 - **Reference values without a verified source:** Fe/Ni moments, Si/diamond Raman lines, GaAs/MgO bulk moduli, molecular bond lengths.
   Summary-derived (`fromSummary`) values to re-check: Si B, Al B, Cu a (Wikipedia gives both 3.615 and 3.597 Å), Cu B, CO stretch,
-  graphene v_F, h-BN gap.
+  graphene v_F, h-BN gap, CO₂ modes (667 / 1388 / 2349 cm⁻¹). No verified source yet for IR intensities.
 - **Git:** the first commit is on `master`; work continues on `dev`.
 - **More LDA twins?** `tools/gen-pslibrary.py` can generate an LDA twin for every SSSP element that comes from pslibrary
   (families `100*`, `031*`). MgO for lesson M7 would need Mg/O from the 0.3.x recipes and ~50 Ry: not done.

@@ -105,7 +105,7 @@ export default {
         but the pseudo-atom is a worse copy of the real one when its electrons are rearranged (<b>transferability</b>).
       </p>
       <p>
-        Two checks come with every pseudopotential. The <b>logarithmic derivatives</b> ψ′/ψ at a radius outside r<sub>c</sub>
+        Two checks come with every pseudopotential. The <b>logarithmic derivatives</b> ψ′/ψ at a radius outside r<sub>c</sub>{' '}
         should follow the all-electron ones over the energies of interest; an extra pole in the pseudo curve is a
         <b> ghost state</b>, a spurious bound state that ruins any solid. The <b>transferability test</b> compares excitation energies
         of the atom (moving electrons from s to p, or removing them) between the all-electron and the pseudo atom.

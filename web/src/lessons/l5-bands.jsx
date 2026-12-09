@@ -287,7 +287,7 @@ export function BandsView({ data, system, pins = [] }) {
                 </button>
               ))}
             </div>
-            {pdos.length > 0 && <span class="hint">coloured lines in the DOS: projected DOS per channel</span>}
+            {pdos.length > 0 && <span class="hint">coloured lines in the DOS: projected DOS per channel · shaded: above the highest computed band</span>}
           </div>
         )}
         {pinned.length > overlay.length && <div class="hint">Some pinned band structures used a different path resolution and are shown in the DOS only.</div>}

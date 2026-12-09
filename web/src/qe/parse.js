@@ -8,7 +8,7 @@ const floats = (s) => (s.match(/-?\d+\.\d+(?:[eEdD][-+]?\d+)?/g) || []).map(num)
 
 export function newRun() {
   return {
-    iterations: [],      // {n, cycle, energy?, accuracy?}  (energies in Ry)
+    iterations: [],      // {n, cycle, energy?, accuracy?, harris?, diag?: [{ethr, avg}], lowered?}  (energies in Ry)
     scf: [],             // converged scf cycles: {energy, iters, fermi?, homo?, lumo?}
     cycle: 0,
     energy: null, fermi: null, homo: null, lumo: null,
@@ -21,6 +21,7 @@ export function newRun() {
     klist: null,         // irreducible k-points as printed: [{k: [kx,ky,kz] (2π/alat, Cartesian), w}]
     atomForces: null,    // [[fx,fy,fz]] Ry/bohr, last "Forces acting on atoms" block
     masses: {},          // species label → mass (amu) as used by pw.x
+    dipole: null,        // [μx, μy, μz] (Debye), last Makov–Payne block (assume_isolated = 'makov-payne')
     md: [],              // molecular dynamics steps: {ekin, econst, temperature} (Ry, K)
     magnetization: null, absMagnetization: null,
     bfgsConverged: false, finalEnergy: null,
@@ -46,6 +47,22 @@ export function feed(r, line) {
     if (it) it.energy = num(m[1]);
     return true;
   }
+  // Davidson / CG passes of this iteration: {ethr, avg} (two when the first threshold was too large)
+  if ((m = line.match(/^\s+ethr =\s*(\S+),\s+avg # of iterations =\s*(\S+)/))) {
+    const it = r.iterations[r.iterations.length - 1];
+    if (it) (it.diag ??= []).push({ ethr: num(m[1]), avg: num(m[2]) });
+    return true;
+  }
+  if (/^\s+Threshold \(ethr\) on eigenvalues was too large/.test(line)) {
+    const it = r.iterations[r.iterations.length - 1];
+    if (it) it.lowered = true;
+    return true;
+  }
+  if ((m = line.match(/^\s+Harris-Foulkes estimate\s+=\s+(\S+)\s+Ry/))) {
+    const it = r.iterations[r.iterations.length - 1];
+    if (it) it.harris = num(m[1]);
+    return true;
+  }
   if ((m = line.match(/^\s+estimated scf accuracy\s+[<=]\s+(\S+)\s+Ry/))) {
     const it = r.iterations[r.iterations.length - 1];
     if (it) it.accuracy = num(m[1]);
@@ -62,6 +79,7 @@ export function feed(r, line) {
     r.homo = num(m[1]); r.lumo = num(m[2]); Object.assign(last(r.scf), { homo: r.homo, lumo: r.lumo }); return true;
   }
   if ((m = line.match(/highest occupied level \(ev\):\s+(\S+)/))) { r.homo = num(m[1]); last(r.scf).homo = r.homo; return true; }
+  if ((m = line.match(/^\s+Total\s+\S+\s+\S+\s+\S+ au \(Ha\),\s+(\S+)\s+(\S+)\s+(\S+) Debye/))) { r.dipole = [num(m[1]), num(m[2]), num(m[3])]; return false; }
   if ((m = line.match(/Total force =\s+(\S+)/))) { r.force = num(m[1]); r.forces.push(r.force); return true; }
   if ((m = line.match(/total\s+stress\s+\(Ry\/bohr\*\*3\).*P=\s*(\S+)/))) { r.pressure = num(m[1]); r._mode = 'stress'; r._buf = []; return true; }
   if ((m = line.match(/lattice parameter \(alat\)\s+=\s+(\S+)/))) { r.alat = num(m[1]); return false; }

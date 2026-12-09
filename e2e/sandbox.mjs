@@ -4,7 +4,8 @@ import { chromium } from 'playwright-core';
 const url = process.argv[2] || 'http://localhost:4173/';
 const out = new URL('./shots/', import.meta.url).pathname;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1480, height: 960 } });
+const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, serviceWorkers: 'block' });
+await page.addInitScript(() => { try { localStorage.setItem('pwlab.cache', 'off'); } catch {} });   // compute, don't replay
 const problems = [], fails = [];
 page.on('pageerror', (e) => problems.push(e.message));
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what); };
@@ -46,6 +47,19 @@ await page.click('.gb-proto:has-text("CH₄")');
 await page.click(`${section('2 · Task')} button:has-text("Relax atoms")`);
 err = await run();
 check(!err && +(await tiles())['Ionic steps'] > 0, `CH4 relax runs ${err || ''}`);
+let t;
+
+// 2b. IR spectrum of water (fast): relax + 8 displaced runs, Makov–Payne dipoles
+await page.click('.gb-proto:has-text("H₂O")');
+await page.click(`${section('4 · Accuracy')} button:has-text("Fast")`);
+await page.click(`${section('2 · Task')} button:has-text("IR spectrum")`);
+const irCost = await page.$eval('.gb-cost', (e) => e.textContent).catch(() => '');
+check(/9 runs/.test(irCost), `IR estimate counts the runs: ${irCost.trim()}`);
+err = await run(600000);
+t = await tiles();
+check(!err && t['IR-active vibrations'] === '3 of 3' && parseFloat(t['Strongest band']) > 1400, `H2O IR spectrum: ${t['IR-active vibrations']}, strongest ${t['Strongest band']} ${err || ''}`);
+await page.screenshot({ path: out + 'sandbox-ir.png' });
+check(await page.$eval('.gb-section:has(h4:has-text("2 · Task")) button:has-text("Bands + DOS")', (b) => b.disabled), 'crystal-only tasks disabled for a molecule');
 
 // 3. Si bands + DOS (fast)
 await page.click(`${section('1 · Structure')} button:has-text("Crystal")`);
@@ -53,7 +67,7 @@ await page.click('.gb-proto:has-text("diamond")');
 await page.click(`${section('4 · Accuracy')} button:has-text("Fast")`);
 await page.click(`${section('2 · Task')} button:has-text("Bands + DOS")`);
 err = await run();
-let t = await tiles();
+t = await tiles();
 check(!err && /^0\.\d/.test(t['Indirect gap'] || '') && document_ok(t), `Si bands + DOS: gap ${t['Indirect gap']} ${err || ''}`);
 await page.screenshot({ path: out + 'sandbox-bands.png' });
 

@@ -38,6 +38,16 @@ molecule('CO', {
   ref: { stretch: { value: 2143, unit: 'cm⁻¹', note: 'free CO', src: W('Carbon_monoxide'), fromSummary: true } },
   about: 'A triple bond between two light atoms: one stiff, fast vibration — the textbook diatomic oscillator.',
 });
+molecule('CO2', {
+  formula: 'CO₂', name: 'Carbon dioxide', blurb: 'linear, one IR-silent stretch',
+  species: { C: [12.011, 'C.pz-n-rrkjus_psl.1.0.0.UPF'], O: [15.999, 'O.pz-n-rrkjus_psl.1.0.0.UPF'] },
+  starts: { equilibrium: [['C', 0, 0, 0], ['O', 1.16, 0, 0], ['O', -1.16, 0, 0]] },
+  ref: {
+    modes: { value: [667, 1388, 2349], unit: 'cm⁻¹', note: 'bend ν₂ (twice, IR), symmetric stretch ν₁ (Raman only), asymmetric stretch ν₃ (IR)',
+      src: W('Carbon_dioxide'), fromSummary: true },
+  },
+  about: 'Linear and symmetric: stretching both bonds together leaves the dipole at zero, so that vibration is invisible in the infrared — the bend and the asymmetric stretch make CO₂ a greenhouse gas.',
+});
 MOLECULES.H2O.ref.modes = {
   value: [1595, 3657, 3756], unit: 'cm⁻¹', note: 'gas phase: bend ν₂, symmetric stretch ν₁, asymmetric stretch ν₃',
   src: W('Electromagnetic_absorption_by_water'),
@@ -55,4 +65,13 @@ crystal('hBN', {
   lattice: { ibrav: 4, a: 2.50 }, species: { B: 'B.pz-n-rrkjus_psl.1.0.0.UPF', N: 'N.pz-n-rrkjus_psl.1.0.0.UPF' }, atoms: [['B', 1 / 3, 2 / 3, 0], ['N', 2 / 3, 1 / 3, 0]],
   ref: { gap: { value: '5.9–6.4', unit: 'eV', src: W('Boron_nitride'), fromSummary: true } },
   about: 'The same honeycomb as graphene, but the two sublattices now hold different atoms. Breaking that symmetry opens a large gap at K.',
+});
+
+// ------------------------------------------------------------------ surfaces
+// A metal slab for the SCF-loop lesson: a long cell in which charge can slosh between the two surfaces (the classic
+// hard case for density mixing). Seven Al(001) layers at the experimental lattice constant, 30 bohr of vacuum.
+crystal('Al001', {
+  formula: 'Al(001)', name: 'Aluminium (001) slab', structure: 'slab', metal: true, blurb: '7 layers + vacuum, a long metallic cell',
+  slab: { a: 4.046, layers: 7, vacuum: 30 }, species: { Al: [26.982, 'Al.pz-n-tm_pwlab.1.0.UPF'] }, atoms: [],
+  about: 'Seven atomic layers of aluminium with 16 Å of vacuum: a cell five times longer than it is wide. In a long metallic cell the electrons can slosh between the slab and the vacuum from one iteration to the next, the classic hard case for SCF mixing.',
 });

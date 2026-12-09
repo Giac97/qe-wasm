@@ -7,12 +7,13 @@ import { EXPECT } from './expect.mjs';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const only = process.argv.slice(3);
-const LESSONS = ['scf', 'cutoff', 'kpoints', 'eos', 'xc', 'bands', 'relax', 'magnetism', 'md', 'vibrations', 'twod', 'pseudo', 'sandbox'];
+const LESSONS = ['scf', 'cutoff', 'kpoints', 'elf', 'eos', 'xc', 'bands', 'relax', 'magnetism', 'md', 'vibrations', 'ir', 'twod', 'scfloop', 'pseudo', 'sandbox'];
 const out = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, deviceScaleFactor: 1 });
+const page = await browser.newPage({ viewport: { width: 1480, height: 960 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+await page.addInitScript(() => { try { localStorage.setItem('pwlab.cache', 'off'); } catch {} });   // compute, don't replay
 const problems = [];
 page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
 let cur = 'load';

@@ -1,5 +1,5 @@
 import { LevelDiagram, fmt } from './common.jsx';
-import { pwInput, cutoffs, nocc, aBohr } from '../systems/index.js';
+import { pwInput, cutoffs, nocc, aBohr, normConserving } from '../systems/index.js';
 import { readCube } from '../qe/cube.js';
 import { DensitySlice } from '../components/DensitySlice.jsx';
 
@@ -22,7 +22,7 @@ const PP_DENSITY = `&inputpp
 `;
 
 /** A plane that shows the bonding: (1-10) holds the bond chains of diamond and fcc; (001) holds both ions of rock salt. */
-function slicePlane(sys) {
+export function slicePlane(sys) {
   const a = aBohr(sys);
   return sys.structure === 'rocksalt'
     ? { plane: { origin: [0, 0, 0], u: [a, 0, 0], v: [0, a, 0] }, title: '(001) plane through both ions · one cubic face' }
@@ -35,13 +35,15 @@ export default {
   short: 'Self-consistency, four kinds of bonding',
   level: 'Start here',
   systems: ['Si', 'C', 'Al', 'MgO'],
-  controls: (sys) => [
+  // valence-only norm-conserving files: the density maps show the bonding electrons (with the ultrasoft Mg, its 2s2p
+  // semicore shells would dominate the MgO picture and put the maximum on the cation)
+  controls: (s) => { const sys = normConserving(s); return [
     ecutControl(sys),
     { id: 'k', label: 'k-point grid', min: 1, max: sys.metal ? 12 : 8, step: 1, value: sys.metal ? 8 : 4, fmt: (v) => `${v}×${v}×${v}` },
     { id: 'beta', label: 'Mixing β', min: 0.1, max: 1.0, step: 0.1, value: 0.7 },
     { id: 'nbnd', label: 'Kohn–Sham states', min: nocc(sys) + (sys.metal ? 1 : 0), max: nocc(sys) + 8, step: 1, value: nocc(sys) + 4 },
-  ],
-  template: (v, sys) => pwInput(sys, { ecut: v.ecut, k: v.k, beta: v.beta, nbnd: v.nbnd }),
+  ]; },
+  template: (v, sys) => pwInput(normConserving(sys), { ecut: v.ecut, k: v.k, beta: v.beta, nbnd: v.nbnd }),
   Guide: () => (
     <>
       <p>
@@ -72,7 +74,7 @@ export default {
   questions: [
     'Compare the number of electrons pw.x reports with the atomic numbers of the atoms in the cell. Where are the missing electrons?',
     'Try mixing β = 0.1 and β = 1.0. How does the number of SCF iterations change? Which system is the most sensitive?',
-    'MgO needs many more iterations than Si. What is different about the charge density of an ionic crystal?',
+    'At the same mixing, MgO needs more SCF iterations than Si. What is different about the charge density of an ionic crystal?',
     'In the density map of Si, where is the maximum? Compare diamond: how do bond charge and bond length change?',
     'Which atom in MgO carries the valence electrons? Is that what the formal charges Mg²⁺ O²⁻ suggest?',
     'For Al, pw.x reports a Fermi energy instead of HOMO and LUMO, and needs "smearing". Why does a metal need special treatment?',

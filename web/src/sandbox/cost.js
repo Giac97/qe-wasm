@@ -4,6 +4,8 @@
 // the number of SCF iterations, which cannot be known in advance, and it mostly underestimates heavy PBE
 // (ultrasoft/PAW) jobs. So the UI shows a range and judges the traffic light on 1.5 × the estimate.
 
+import { irRuns } from '../qe/ir.js';
+
 const BOHR3 = 0.529177210903 ** 3;
 
 // irreducible fraction of the Monkhorst–Pack grid per ibrav (median of the smoke runs); 0 = imported cell (no data, conservative)
@@ -46,6 +48,10 @@ export function estimate(gen) {
   } else if (gen.task === 'eos') {
     steps = 7;
     secs = 7 * one;
+  } else if (gen.task === 'ir') {
+    // a relaxation, then two SCF runs per displacement
+    steps = irRuns(gen.structure.atoms);
+    secs = one * (2.5 + steps - 1);
   } else {
     // later relaxation cycles restart from the previous wavefunctions: measured ≈ 2–3 SCF-equivalents
     secs = one * (gen.task === 'relax' ? 2.5 : gen.task === 'vc-relax' ? 3.5 : 1);

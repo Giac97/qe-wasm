@@ -40,7 +40,7 @@ here with a native `ld1.x` by `tools/gen-lda-set.py`, from two sources with a cl
 | Files | Source | Licence |
 |---|---|---|
 | `H B C N O Mg Fe Ni Cu Ga Ge As .pz-*_psl.1.0.0.UPF` (12, ultrasoft) | pslibrary 1.0.0 recipes (A. Dal Corso, github.com/dalcorso/pslibrary at commit `835dd64`), functional `pz` | GPL-2.0-or-later, like the recipes |
-| `Al.pz-n-tm_pwlab.1.0.UPF`, `Si.pz-n-tm_pwlab.1.0.UPF`, `C.pz-tm_pwlab.1.0.UPF` (norm-conserving) | Plane-Wave Lab's own Troullier–Martins recipes (in `tools/gen-lda-set.py`, written into each file's `PP_INPUTFILE`) | GPL-3.0-or-later, as the rest of this project |
+| `Al.pz-n-tm_pwlab.1.0.UPF`, `Si.pz-n-tm_pwlab.1.0.UPF`, `C.pz-tm_pwlab.1.0.UPF`, and (2026-12, for the ELF lesson) `H.pz-tm_pwlab.1.0.UPF`, `N.pz-tm_pwlab.1.0.UPF`, `O.pz-tm_pwlab.1.0.UPF`, `Mg.pz-n-tm_pwlab.1.0.UPF` (norm-conserving) | Plane-Wave Lab's own Troullier–Martins recipes (in `tools/gen-lda-set.py`, written into each file's `PP_INPUTFILE`) | GPL-3.0-or-later, as the rest of this project |
 
 Validation (native pw.x, `tools/validate-lda-set.py`; old = the QE-library file it replaces):
 

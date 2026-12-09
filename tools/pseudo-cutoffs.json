@@ -122,5 +122,33 @@
   "high": 60,
   "note": "pslibrary 1.0.0 recipe, generated with ld1.x (tools/gen-lda-set.py), ultrasoft, 3d in the valence",
   "measured": "total energy 1 mRy/atom at 50 Ry; moment 2.14 μB"
+ },
+ "H.pz-tm_pwlab.1.0.UPF": {
+  "low": 45,
+  "normal": 60,
+  "high": 80,
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local s",
+  "measured": "with O/N/C: H2O, NH3, CH4 converge to 1 mRy/atom by 70 Ry (set by the heavier atom)"
+ },
+ "N.pz-tm_pwlab.1.0.UPF": {
+  "low": 55,
+  "normal": 70,
+  "high": 90,
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local p, hard: first-row element",
+  "measured": "NH3 0.55 mRy/atom at 70 Ry (vs 100 Ry); r(NH) 1.022 Å, 107.5°"
+ },
+ "O.pz-tm_pwlab.1.0.UPF": {
+  "low": 55,
+  "normal": 70,
+  "high": 90,
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local p, hard: first-row element",
+  "measured": "H2O 0.9 mRy/atom at 70 Ry (vs 100 Ry); r(OH) 0.974 Å, 104.85°; MgO 1.1 mRy/atom at 70 Ry"
+ },
+ "Mg.pz-n-tm_pwlab.1.0.UPF": {
+  "low": 25,
+  "normal": 35,
+  "high": 50,
+  "note": "Plane-Wave Lab Troullier–Martins recipe (tools/gen-lda-set.py), norm-conserving, for the ELF lesson; local d, NLCC, no semicore (MgO a0 −1.6 %)",
+  "measured": "not measured alone: in MgO the O sets the cutoff"
  }
 }
